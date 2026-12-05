@@ -15,7 +15,7 @@ window.cancelAnimationFrame=function(id){var h=q.get(id);if(h!==undefined){caf(h
 <meta property="og:title" content="Car Drift: Free Top-Down Drift Racing Game | ArcadeHub">
 <meta property="og:description" content="Slide round a top-down track and set your best lap in Car Drift, a free browser racing game. Arrow keys or on-screen buttons.">
 <meta property="og:url" content="https://www.darkrealmgames.co.uk/car-drift.html">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Orbitron:wght@700;900&family=Nunito:wght@700;800&display=swap">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -95,9 +95,17 @@ canvas#cv{display:block;border-radius:8px;box-shadow:0 0 60px rgba(0,200,255,.15
 }
 .btn:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,200,255,.35)}
 </style>
+<!-- seo:start -->
+<meta property="og:image" content="https://www.darkrealmgames.co.uk/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Car Drift","description":"Slide round a top-down track and set your best lap in Car Drift, a free browser racing game. Arrow keys or on-screen buttons.","url":"https://www.darkrealmgames.co.uk/car-drift.html","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"publisher":{"@type":"Organization","name":"ArcadeHub","url":"https://www.darkrealmgames.co.uk/"}}</script>
+<!-- seo:end -->
 </head>
 <body>
 <nav class="drg-bar" aria-label="Site"><a href="/">&#9664; All games</a><span class="drg-brand">ArcadeHub</span></nav>
+<h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0">Car Drift</h1>
 <div id="htp-overlay" style="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.87);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif"><div style="background:#0d1117;border:2px solid #7c3aed;border-radius:18px;padding:26px 20px;max-width:320px;width:100%;text-align:center;color:#fff;box-shadow:0 0 50px rgba(124,58,237,.35)"><div style="font-size:2.2rem;margin-bottom:8px">&#127918;</div><h2 style="margin:0 0 12px;font-size:1.15rem;color:#a78bfa;letter-spacing:.02em">How to Play</h2><p style="margin:0 0 18px;font-size:.88rem;line-height:1.65;color:#cbd5e1">Steer: Arrow keys or the on-screen buttons<br>The car drives itself, avoid the walls<br>Set your best lap over 3 laps!</p><button onclick="document.getElementById('htp-overlay').remove()" style="background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border:none;border-radius:10px;padding:12px 0;font-size:1rem;font-weight:700;cursor:pointer;width:100%;letter-spacing:.04em">&#9654; Let's Play!</button></div></div>
 <div class="hud-row">
   <div class="hud-item">Lap <span class="hud-val" id="el-lap">0 / 3</span></div>
@@ -608,6 +616,6 @@ if(e.touches){for(var i=0;i<e.touches.length;i++)m(e.touches[i]);for(var j=0;j<e
 ['mousedown','mousemove','mouseup','click','pointerdown','pointermove','pointerup','touchstart','touchmove','touchend'].forEach(function(t){window.addEventListener(t,fix,{capture:true,passive:true});});
 })();</script>
 <article class="drg-info"><h2>About Car Drift</h2><p>Car Drift is a top-down racer where the car drives itself forward and you only worry about steering. Take the corners well and you slide round them leaving skid marks. Take them badly and you hit the wall and lose speed. A race is three laps, and the game shows each lap time and your best lap, so you are really racing yourself. There is a SLOW button for tight sections when you need more control.</p><h2>How to play</h2><p>Your car accelerates on its own. Steer it round the track and complete three laps as quickly as you can. Hitting the wall slows you down, so smooth driving is faster than aggressive driving. Your lap times and best lap appear on screen as you go.</p><h2>Controls</h2><ul><li>Left and Right arrows, or A and D: steer</li><li>On-screen LEFT, RIGHT and SLOW buttons on touch screens</li></ul><h2>Tips</h2><ul><li>Start turning a little before the corner rather than at it.</li><li>Use SLOW before the tightest bends. Braking briefly is faster than bouncing off a wall.</li><li>Learn the track on lap one and push on laps two and three.</li><li>If you hit a wall, steer firmly away from it to get going again.</li></ul><h2>Questions</h2><dl><dt>Do I need to accelerate?</dt><dd>No, the car drives forward by itself.</dd><dt>How long is a race?</dt><dd>Three laps.</dd><dt>Can I play on mobile?</dt><dd>Yes, with the on-screen buttons.</dd></dl></article>
-<footer class="drg-foot"><div><a href="/">All games</a><a href="/guides/">Guides</a><a href="/about.html">About</a><a href="/privacy-policy.html">Privacy Policy</a><a href="/terms.html">Terms</a><a href="/contact.html">Contact</a></div><div>&copy; 2026 ArcadeHub &bull; Free browser games</div></footer>
+<footer class="drg-foot"><div><a href="/">All games</a><a href="/guides/">Guides</a><a href="/about.html">About</a><a href="/privacy-policy.html">Privacy Policy</a><a href="#" onclick="if(!document.querySelector(&quot;script[src*=adsbygoogle]&quot;)){location.href=&quot;/privacy-policy.html#cookies&quot;;return false;}window.googlefc=window.googlefc||{};googlefc.callbackQueue=googlefc.callbackQueue||[];googlefc.callbackQueue.push(function(){googlefc.showRevocationMessage()});return false;">Cookie settings</a><a href="/terms.html">Terms</a><a href="/contact.html">Contact</a></div><div>&copy; 2026 ArcadeHub &bull; Free browser games</div></footer>
 </body>
 </html>

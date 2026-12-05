@@ -15,7 +15,7 @@ window.cancelAnimationFrame=function(id){var h=q.get(id);if(h!==undefined){caf(h
 <meta property="og:title" content="Jetpack: Free Hold-to-Fly Runner Game | ArcadeHub">
 <meta property="og:description" content="Hold to fly, release to drop and grab coins while dodging obstacles in Jetpack, a free runner game in your browser.">
 <meta property="og:url" content="https://www.darkrealmgames.co.uk/jetpack.html">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Orbitron:wght@700;900&display=swap">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -36,6 +36,13 @@ canvas{display:block;border-radius:6px;box-shadow:0 0 40px rgba(255,102,0,.2);cu
 .btn{background:linear-gradient(135deg,#331400,#1a0a00);border:1px solid #ff6600;border-radius:8px;color:#ff6600;font-family:'Orbitron',monospace;font-size:.8rem;font-weight:700;padding:11px 28px;cursor:pointer;letter-spacing:.08em;transition:transform .15s;}
 .btn:hover{transform:translateY(-2px)}
 </style>
+<!-- seo:start -->
+<meta property="og:image" content="https://www.darkrealmgames.co.uk/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Jetpack","description":"Hold to fly, release to drop and grab coins while dodging obstacles in Jetpack, a free runner game in your browser.","url":"https://www.darkrealmgames.co.uk/jetpack.html","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"publisher":{"@type":"Organization","name":"ArcadeHub","url":"https://www.darkrealmgames.co.uk/"}}</script>
+<!-- seo:end -->
 </head>
 <body>
 <nav class="drg-bar" aria-label="Site"><a href="/">&#9664; All games</a><span class="drg-brand">ArcadeHub</span></nav>
@@ -368,6 +375,6 @@ if(e.touches){for(var i=0;i<e.touches.length;i++)m(e.touches[i]);for(var j=0;j<e
 ['mousedown','mousemove','mouseup','click','pointerdown','pointermove','pointerup','touchstart','touchmove','touchend'].forEach(function(t){window.addEventListener(t,fix,{capture:true,passive:true});});
 })();</script>
 <article class="drg-info"><h2>About Jetpack</h2><p>Jetpack is a side-scrolling runner where you control height, not jumps. Hold down to fire the jetpack and rise. Let go and you drop. Coins are scattered along the way and obstacles block your path at different heights, so you are always adjusting how long you hold. Your score is the distance you travel, with coins on top.</p><h2>How to play</h2><p>Hold Space, the mouse button or your finger on the screen to fly upwards. Release to fall. Collect coins and avoid every obstacle. The run ends when you hit something. Your best result is saved on this device.</p><h2>Controls</h2><ul><li>Hold Space: fly up</li><li>Hold click or tap: fly up</li><li>Release: drop</li></ul><h2>Tips</h2><ul><li>Use short taps to hover instead of holding for long stretches.</li><li>Stay around the middle height so you can go up or down in time.</li><li>Do not chase every coin. Distance is worth more than a risky coin.</li><li>Runs often end quickly at first. Practise the hover and they get longer.</li></ul><h2>Questions</h2><dl><dt>How do I fly?</dt><dd>Hold. The longer you hold, the higher you go.</dd><dt>Is it hard?</dt><dd>The start is the hardest part until you get used to hovering.</dd><dt>Does it save?</dt><dd>Yes, your best is saved in this browser.</dd></dl></article>
-<footer class="drg-foot"><div><a href="/">All games</a><a href="/guides/">Guides</a><a href="/about.html">About</a><a href="/privacy-policy.html">Privacy Policy</a><a href="/terms.html">Terms</a><a href="/contact.html">Contact</a></div><div>&copy; 2026 ArcadeHub &bull; Free browser games</div></footer>
+<footer class="drg-foot"><div><a href="/">All games</a><a href="/guides/">Guides</a><a href="/about.html">About</a><a href="/privacy-policy.html">Privacy Policy</a><a href="#" onclick="if(!document.querySelector(&quot;script[src*=adsbygoogle]&quot;)){location.href=&quot;/privacy-policy.html#cookies&quot;;return false;}window.googlefc=window.googlefc||{};googlefc.callbackQueue=googlefc.callbackQueue||[];googlefc.callbackQueue.push(function(){googlefc.showRevocationMessage()});return false;">Cookie settings</a><a href="/terms.html">Terms</a><a href="/contact.html">Contact</a></div><div>&copy; 2026 ArcadeHub &bull; Free browser games</div></footer>
 </body>
 </html>
