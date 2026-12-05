@@ -6,12 +6,12 @@
 <meta name="description" content="Play 43+ free online games instantly at ArcadeHub. Racing, puzzles, action, sports and more. No download, no login required. Works on any device.">
 <meta name="keywords" content="free online games, browser games, play games online, no download games, free arcade games, HTML5 games, games no login">
 <meta name="robots" content="index, follow">
-<link rel="canonical" href="https://darkrealmgames.co.uk/">
+<link rel="canonical" href="https://www.darkrealmgames.co.uk/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ArcadeHub">
 <meta property="og:title" content="Free Online Games - No Download, No Login | ArcadeHub">
 <meta property="og:description" content="Play 43+ free browser games instantly. Racing, puzzles, action, sports and more. No account needed.">
-<meta property="og:url" content="https://darkrealmgames.co.uk/">
+<meta property="og:url" content="https://www.darkrealmgames.co.uk/">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Free Online Games | ArcadeHub">
 <meta name="twitter:description" content="43+ free browser games. No download, no login. Play instantly on any device.">
@@ -214,9 +214,6 @@ body{background:var(--bg);color:var(--text);font-family:'Nunito',sans-serif;min-
   font-family:'Cinzel',serif;font-size:.82rem;font-weight:700;
   color:var(--text);letter-spacing:.03em;line-height:1.2;
 }
-.card-meta{display:flex;align-items:center;gap:8px;margin-top:4px;}
-.card-stars{color:#ffd460;font-size:.68rem;letter-spacing:1px;}
-.card-plays{font-size:.6rem;color:var(--muted);}
 .badge-new{
   position:absolute;top:8px;left:8px;
   background:linear-gradient(135deg,var(--orange),var(--pink));
@@ -410,6 +407,7 @@ const LIBRARY_GAMES = [
   {name:'Asteroid Dash',  href:'asteroid-dash.html', cats:['action'],         tags:['Space','Shoot'],  draw:'asteroidDash'},
   {name:'Color Catch',    href:'color-catch.html',   cats:['action'],         tags:['Reaction','Color'],draw:'colorCatch'},
   {name:'Tower Stack',    href:'tower-stack.html',   cats:['action'],         tags:['Arcade','Timing'],draw:'towerStack'},
+  {name:'Stack Drop',     href:'stack-drop.html',    cats:['action'],         tags:['Arcade','Timing'],draw:'stackDrop'},
   {name:'Gravity Flip',   href:'gravity-flip.html',  cats:['action'],         tags:['Runner','1 Tap'], draw:'gravityFlip'},
     {name:'Frogger',        href:'frogger.html',       cats:['classic'],        tags:['Classic','Swipe'],draw:'frogger'},
   {name:'Piano Tiles',    href:'piano-tiles.html',   cats:['action'],         tags:['Music','Rhythm'], draw:'pianoTiles'},
@@ -477,8 +475,6 @@ const TAG_STYLES = {
 function tagStyle(t){ return TAG_STYLES[t]||'background:#0a0a0a;color:#888;border-color:#33333340'; }
 
 // ===================== RENDER CARDS =====================
-const RATINGS=[4.5,4.2,4.8,3.9,4.6,4.3,4.7,4.1,4.4,4.0,4.9,3.8];
-const PLAY_COUNTS=['12.4k','8.7k','21k','5.2k','16.3k','9.8k','31k','4.1k','7.6k','18.5k','11k','6.3k'];
 const HOT_KEYS=['darkRealm','neonBrawl','spaceBlaster','snake','frogger','tunnelRush','asteroids','helixJump'];
 
 const CAT_THEME = {
@@ -495,11 +491,6 @@ function makeCard(g, isNew){
   a.className='game-card';
   a.href=g.href;
   const tags=g.tags.slice(0,2).map(t=>`<span class="tag" style="${tagStyle(t)}">${t}</span>`).join('');
-  const rIdx=g.draw.charCodeAt(0)%RATINGS.length;
-  const rating=RATINGS[rIdx];
-  const fullStars=Math.floor(rating);
-  const starsHtml='&#x2605;'.repeat(fullStars)+'&#x2606;'.repeat(5-fullStars);
-  const plays=PLAY_COUNTS[g.draw.charCodeAt(1)%PLAY_COUNTS.length];
   const isHot=HOT_KEYS.includes(g.draw);
   const theme = CAT_THEME[g.cats[0]] || CAT_THEME.action;
   a.innerHTML=`
@@ -510,10 +501,6 @@ function makeCard(g, isNew){
     <div class="card-body">
       <div class="card-tags">${tags}</div>
       <div class="card-name">${g.name}</div>
-      <div class="card-meta">
-        <span class="card-stars">${starsHtml}</span>
-        <span class="card-plays">${plays}</span>
-      </div>
     </div>
     ${isNew?'<span class="badge-new">New</span>':''}
     ${isHot?'<span class="badge-hot">&#x1F525; Hot</span>':''}

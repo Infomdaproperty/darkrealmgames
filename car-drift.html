@@ -85,6 +85,7 @@ canvas#cv{display:block;border-radius:8px;box-shadow:0 0 60px rgba(0,200,255,.15
 </style>
 </head>
 <body>
+<nav class="drg-bar" aria-label="Site"><a href="/">&#9664; All games</a><span class="drg-brand">Dark Realm Games</span></nav>
 <div id="htp-overlay" style="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.87);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif"><div style="background:#0d1117;border:2px solid #7c3aed;border-radius:18px;padding:26px 20px;max-width:320px;width:100%;text-align:center;color:#fff;box-shadow:0 0 50px rgba(124,58,237,.35)"><div style="font-size:2.2rem;margin-bottom:8px">&#127918;</div><h2 style="margin:0 0 12px;font-size:1.15rem;color:#a78bfa;letter-spacing:.02em">How to Play</h2><p style="margin:0 0 18px;font-size:.88rem;line-height:1.65;color:#cbd5e1">Steer: Arrow keys or the on-screen buttons<br>Collect the cones and avoid the walls<br>Keep your speed up!</p><button onclick="document.getElementById('htp-overlay').remove()" style="background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border:none;border-radius:10px;padding:12px 0;font-size:1rem;font-weight:700;cursor:pointer;width:100%;letter-spacing:.04em">&#9654; Let's Play!</button></div></div>
 <div class="hud-row">
   <div class="hud-item">Lap <span class="hud-val" id="el-lap">0 / 3</span></div>
@@ -228,6 +229,24 @@ function setupTouch(){
   bind('btn-up','down'); bind('btn-left','left'); bind('btn-right','right');
 }
 
+// After a wall hit, ease the car back toward the racing line and turn it to face along the track,
+// so it can never stay pinned against a wall whichever way the player steers.
+function nudgeTowardTrack(){
+  let best=null, bd=Infinity;
+  for(let i=0;i<trackPts.length;i++){
+    const a=trackPts[i], b=trackPts[(i+1)%trackPts.length];
+    const vx=b[0]-a[0], vy=b[1]-a[1], L=vx*vx+vy*vy||1;
+    const t=Math.max(0,Math.min(1,((car.x-a[0])*vx+(car.y-a[1])*vy)/L));
+    const px=a[0]+vx*t, py=a[1]+vy*t, d=Math.hypot(car.x-px,car.y-py);
+    if(d<bd){bd=d;best={px,py,dir:Math.atan2(vy,vx)};}
+  }
+  if(!best) return;
+  const nx=car.x+(best.px-car.x)*0.15, ny=car.y+(best.py-car.y)*0.15;
+  if(isOnTrack(nx,ny)){ car.x=nx; car.y=ny; }
+  let diff=best.dir-car.angle; diff=Math.atan2(Math.sin(diff),Math.cos(diff));
+  car.angle+=diff*0.25;
+}
+
 function isOnTrack(x, y){
   ctx.save();
   ctx.lineWidth = TRACK_W;
@@ -241,8 +260,9 @@ function updateCar(inp){
 
   else car.speed = Math.min(car.speed+car.accel*0.4, car.maxSpeed*0.75);
 
-  if(Math.abs(car.speed) > 0.2){
-    const spd = Math.abs(car.speed)/car.maxSpeed;
+  {
+    // Always allow some steering so the car can turn away from a wall even when nearly stopped
+    const spd = Math.max(Math.abs(car.speed)/car.maxSpeed, 0.35);
     const turn = car.steerRate * spd;
     if(inp.left) car.angle -= turn;
     if(inp.right) car.angle += turn;
@@ -263,7 +283,9 @@ function updateCar(inp){
   if(isOnTrack(nx, ny)){
     car.x = nx; car.y = ny;
   } else {
-    car.speed *= -0.25;
+    // Bounce back off the wall with a minimum rebound so the car can never get pinned
+    car.speed = -Math.max(Math.abs(car.speed)*0.25, car.maxSpeed*0.08);
+    nudgeTowardTrack();
     car.velAngle = car.angle;
   }
 }
@@ -533,5 +555,19 @@ prebakeTrack();
 setupTouch();
 startRace();
 </script>
+<style id="drg-nav-css">
+.drg-bar{width:100%;max-width:560px;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 auto 8px;padding:6px 10px;border-radius:8px;background:rgba(10,10,24,.72);border:1px solid rgba(168,85,247,.25);font:600 13px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;flex-shrink:0;position:relative;z-index:100001}
+.drg-bar a{color:#e9ddff;text-decoration:none;padding:4px 6px;border-radius:6px}
+.drg-bar a:hover,.drg-bar a:focus-visible{background:rgba(168,85,247,.25)}
+.drg-bar .drg-brand{color:rgba(255,255,255,.45);font-weight:500;font-size:12px}
+.drg-more{width:100%;max-width:560px;margin:18px auto 0;padding:10px;font:500 13px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;color:#cfc6e8;flex-shrink:0;position:relative;z-index:100001}
+.drg-more h2{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.5);margin:0 0 8px;text-align:center;-webkit-text-fill-color:currentColor;background:none}
+.drg-more ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.drg-more a{display:block;text-align:center;padding:10px 6px;border-radius:8px;background:rgba(10,10,24,.72);border:1px solid rgba(168,85,247,.25);color:#e9ddff;text-decoration:none}
+.drg-more a:hover,.drg-more a:focus-visible{background:rgba(168,85,247,.25)}
+.drg-more .drg-all{display:block;text-align:center;margin-top:10px;background:none;border:none;color:#c4a5ff;text-decoration:underline}
+@media (min-width:600px){.drg-more ul{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+<section class="drg-more" aria-label="More games"><h2>More games</h2><ul><li><a href="/road-rush.html">Road Rush</a></li><li><a href="/sky-jump.html">Sky Jump</a></li><li><a href="/stacker.html">Stacker</a></li><li><a href="/neon-glider.html">Neon Glider</a></li></ul><a class="drg-all" href="/">See all games</a></section>
 </body>
 </html>

@@ -80,6 +80,7 @@ canvas{display:block;cursor:crosshair;touch-action:none}
 </style>
 </head>
 <body>
+<nav class="drg-bar" aria-label="Site"><a href="/">&#9664; All games</a><span class="drg-brand">Dark Realm Games</span></nav>
 <div id="htp-overlay" style="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.87);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif"><div style="background:#0d1117;border:2px solid #7c3aed;border-radius:18px;padding:26px 20px;max-width:320px;width:100%;text-align:center;color:#fff;box-shadow:0 0 50px rgba(124,58,237,.35)"><div style="font-size:2.2rem;margin-bottom:8px">&#127918;</div><h2 style="margin:0 0 12px;font-size:1.15rem;color:#a78bfa;letter-spacing:.02em">How to Play</h2><p style="margin:0 0 18px;font-size:.88rem;line-height:1.65;color:#cbd5e1">Click or tap close to the white ball<br>Drag away from the ball to aim, then release to shoot<br>Pot all the coloured balls!</p><button onclick="document.getElementById('htp-overlay').remove()" style="background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border:none;border-radius:10px;padding:12px 0;font-size:1rem;font-weight:700;cursor:pointer;width:100%;letter-spacing:.04em">&#9654; Let's Play!</button></div></div>
 <h1>POOL HALL</h1>
 <div class="top-bar">
@@ -111,7 +112,7 @@ const RESTITUTION = 0.92;
 const MAX_SPEED = 22;
 const SHOT_MULT = 0.18;
 
-const COLORS = ['#f5f5f5','#f7c10f','#1565c0','#c62828','#6a1aaa','#e65100','#2e7d32','#5d1f1f','#111'];
+const COLORS = ['#f5f5f5','#f7c10f','#1565c0','#c62828','#6a1aaa','#e65100','#2e7d32','#5d1f1f','#111111'];
 
 function resize(){
   const avail = Math.min(window.innerWidth - 24, 560);
@@ -412,6 +413,7 @@ function drawScene(){
 }
 
 function shadeColor(hex,f){
+  if(hex.length===4) hex='#'+hex[1]+hex[1]+hex[2]+hex[2]+hex[3]+hex[3];
   let r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
   r=Math.round(Math.max(0,Math.min(255,r+(r*f))));
   g=Math.round(Math.max(0,Math.min(255,g+(g*f))));
@@ -435,5 +437,19 @@ window.addEventListener('resize', () => startGame());
 
 startGame();
 </script>
+<style id="drg-nav-css">
+.drg-bar{width:100%;max-width:560px;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 auto 8px;padding:6px 10px;border-radius:8px;background:rgba(10,10,24,.72);border:1px solid rgba(168,85,247,.25);font:600 13px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;flex-shrink:0;position:relative;z-index:100001}
+.drg-bar a{color:#e9ddff;text-decoration:none;padding:4px 6px;border-radius:6px}
+.drg-bar a:hover,.drg-bar a:focus-visible{background:rgba(168,85,247,.25)}
+.drg-bar .drg-brand{color:rgba(255,255,255,.45);font-weight:500;font-size:12px}
+.drg-more{width:100%;max-width:560px;margin:18px auto 0;padding:10px;font:500 13px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;color:#cfc6e8;flex-shrink:0;position:relative;z-index:100001}
+.drg-more h2{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.5);margin:0 0 8px;text-align:center;-webkit-text-fill-color:currentColor;background:none}
+.drg-more ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.drg-more a{display:block;text-align:center;padding:10px 6px;border-radius:8px;background:rgba(10,10,24,.72);border:1px solid rgba(168,85,247,.25);color:#e9ddff;text-decoration:none}
+.drg-more a:hover,.drg-more a:focus-visible{background:rgba(168,85,247,.25)}
+.drg-more .drg-all{display:block;text-align:center;margin-top:10px;background:none;border:none;color:#c4a5ff;text-decoration:underline}
+@media (min-width:600px){.drg-more ul{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+<section class="drg-more" aria-label="More games"><h2>More games</h2><ul><li><a href="/penalty-fever.html">Penalty Fever</a></li><li><a href="/pong.html">Pong</a></li><li><a href="/sky-jump.html">Sky Jump</a></li><li><a href="/stacker.html">Stacker</a></li></ul><a class="drg-all" href="/">See all games</a></section>
 </body>
 </html>
