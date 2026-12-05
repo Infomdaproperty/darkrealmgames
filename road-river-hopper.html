@@ -1,9 +1,21 @@
 ﻿<!DOCTYPE html>
 <html lang="en">
 <head>
+<script id="drg-fps-cap">/* Cap animation at 60 fps so games run at the same speed on 90/120/144 Hz screens */
+(function(){var raf=window.requestAnimationFrame.bind(window),caf=window.cancelAnimationFrame.bind(window),q=new Map(),n=0,last=-1,gate=-1,MIN=1000/60-2;
+window.requestAnimationFrame=function(cb){var id=++n;function run(ts){if(!q.has(id))return;if(ts!==gate){if(last>=0&&ts-last<MIN){q.set(id,raf(run));return;}last=ts;gate=ts;}q.delete(id);cb(ts);}q.set(id,raf(run));return id;};
+window.cancelAnimationFrame=function(id){var h=q.get(id);if(h!==undefined){caf(h);q.delete(id);}};})();</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Frogger</title>
+<title>Road and River Hopper: Free Classic Crossing Game | ArcadeHub</title>
+<meta name="description" content="Hop across busy roads and a fast river before the timer runs out in this free classic crossing game. Arrow keys, swipe or buttons.">
+<link rel="canonical" href="https://www.darkrealmgames.co.uk/road-river-hopper.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ArcadeHub">
+<meta property="og:title" content="Road and River Hopper: Free Classic Crossing Game | ArcadeHub">
+<meta property="og:description" content="Hop across busy roads and a fast river before the timer runs out in this free classic crossing game. Arrow keys, swipe or buttons.">
+<meta property="og:url" content="https://www.darkrealmgames.co.uk/road-river-hopper.html">
+<meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Orbitron:wght@700;900&display=swap">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -30,9 +42,9 @@ canvas{display:block;border-radius:6px;box-shadow:0 0 40px rgba(68,255,68,.18),0
 </style>
 </head>
 <body>
-<nav class="drg-bar" aria-label="Site"><a href="/">&#9664; All games</a><span class="drg-brand">Dark Realm Games</span></nav>
+<nav class="drg-bar" aria-label="Site"><a href="/">&#9664; All games</a><span class="drg-brand">ArcadeHub</span></nav>
 <div id="htp-overlay" style="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.87);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif"><div style="background:#0d1117;border:2px solid #7c3aed;border-radius:18px;padding:26px 20px;max-width:320px;width:100%;text-align:center;color:#fff;box-shadow:0 0 50px rgba(124,58,237,.35)"><div style="font-size:2.2rem;margin-bottom:8px">&#127918;</div><h2 style="margin:0 0 12px;font-size:1.15rem;color:#a78bfa;letter-spacing:.02em">How to Play</h2><p style="margin:0 0 18px;font-size:.88rem;line-height:1.65;color:#cbd5e1">Arrow keys or swipe to move one step at a time<br>Cross the road and the river safely<br>Don't get hit or fall in the water!</p><button onclick="document.getElementById('htp-overlay').remove()" style="background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border:none;border-radius:10px;padding:12px 0;font-size:1rem;font-weight:700;cursor:pointer;width:100%;letter-spacing:.04em">&#9654; Let's Play!</button></div></div>
-<h1>FROGGER</h1>
+<h1>ROAD AND RIVER HOPPER</h1>
 <div class="scores">
   <div class="score-box"><div class="score-label">Score</div><div class="score-val" id="el-score">0</div></div>
   <div class="score-box"><div class="score-label">Lives</div><div class="score-val" id="el-lives">3</div></div>
@@ -305,6 +317,19 @@ window.addEventListener('resize',()=>{ resize(); });
 newGame();
 </script>
 <style id="drg-nav-css">
+.drg-info{width:100%;max-width:680px;margin:28px auto 0;padding:22px 20px;border-radius:12px;background:rgba(10,10,24,.72);border:1px solid rgba(168,85,247,.2);font:400 15px/1.65 system-ui,-apple-system,'Segoe UI',sans-serif;color:#d9d4ea;text-align:left;user-select:text;-webkit-user-select:text;flex-shrink:0;position:relative;z-index:100001}
+.drg-info h2{font:700 17px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;color:#fff;-webkit-text-fill-color:#fff;background:none;margin:22px 0 8px;letter-spacing:0;text-transform:none}
+.drg-info h2:first-child{margin-top:0}
+.drg-info p{margin:0 0 10px}
+.drg-info ul{margin:0 0 10px 20px;padding:0}
+.drg-info li{margin:0 0 6px}
+.drg-info dt{font-weight:700;color:#fff;margin-top:10px}
+.drg-info dd{margin:2px 0 0 0}
+.drg-info a{color:#c4a5ff}
+.drg-foot{width:100%;max-width:680px;margin:24px auto 0;padding:12px 10px 4px;text-align:center;font:500 12px/1.8 system-ui,-apple-system,'Segoe UI',sans-serif;color:rgba(255,255,255,.35);flex-shrink:0;position:relative;z-index:100001;user-select:text;-webkit-user-select:text}
+.drg-foot a{color:rgba(255,255,255,.55);margin:0 7px;text-decoration:none}
+.drg-foot a:hover{color:#c4a5ff}
+
 .drg-bar{width:100%;max-width:560px;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 auto 8px;padding:6px 10px;border-radius:8px;background:rgba(10,10,24,.72);border:1px solid rgba(168,85,247,.25);font:600 13px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;flex-shrink:0;position:relative;z-index:100001}
 .drg-bar a{color:#e9ddff;text-decoration:none;padding:4px 6px;border-radius:6px}
 .drg-bar a:hover,.drg-bar a:focus-visible{background:rgba(168,85,247,.25)}
@@ -317,6 +342,21 @@ newGame();
 .drg-more .drg-all{display:block;text-align:center;margin-top:10px;background:none;border:none;color:#c4a5ff;text-decoration:underline}
 @media (min-width:600px){.drg-more ul{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
-<section class="drg-more" aria-label="More games"><h2>More games</h2><ul><li><a href="/solitaire.html">Solitaire</a></li><li><a href="/snake.html">Snake</a></li><li><a href="/pong.html">Pong</a></li><li><a href="/asteroids.html">Asteroids</a></li></ul><a class="drg-all" href="/">See all games</a></section>
+<section class="drg-more" aria-label="More games"><h2>More games</h2><ul><li><a href="/solitaire.html">Solitaire</a></li><li><a href="/snake.html">Snake</a></li><li><a href="/paddle-duel.html">Paddle Duel</a></li><li><a href="/asteroids.html">Asteroids</a></li></ul><a class="drg-all" href="/">See all games</a></section>
+<script id="drg-fit">/* Shrink the game canvas to fit the visible screen on phones, and map taps to the shrunk canvas */
+(function(){function cv(){return document.querySelector('canvas');}
+function fit(){var c=cv();if(!c)return;c.style.maxHeight='none';var r=c.getBoundingClientRect(),top=r.top+window.scrollY,below=0;
+var n=c.nextElementSibling;while(n&&!/drg-more|drg-info|drg-foot/.test(n.className||'')&&n.tagName!=='SCRIPT'){var cs=getComputedStyle(n);if(cs.position!=='fixed'&&cs.position!=='absolute'&&n.offsetParent){below+=n.getBoundingClientRect().height+parseFloat(cs.marginTop||0)+parseFloat(cs.marginBottom||0);}n=n.nextElementSibling;}
+var avail=window.innerHeight-top-below-8;if(avail<r.height&&avail>r.height*0.55){c.style.maxHeight=avail+'px';c.style.width='auto';c.style.height='auto';}else{c.style.width='';c.style.height='';}}
+window.addEventListener('load',function(){setTimeout(fit,60);});window.addEventListener('resize',function(){setTimeout(fit,60);});
+document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('button'))setTimeout(fit,80);},true);
+function fix(e){var c=cv();if(!c||e.__drgFixed)return;var r=c.getBoundingClientRect();var s=r.width/c.width;if(!(s<0.995))return;
+function m(o){if(!o||o.__drgFixed)return;var x=o.clientX,y=o.clientY;if(x<r.left-40||x>r.right+40||y<r.top-40||y>r.bottom+40)return;
+var nx=r.left+(x-r.left)/s,ny=r.top+(y-r.top)/s;try{Object.defineProperty(o,'clientX',{value:nx});Object.defineProperty(o,'clientY',{value:ny});Object.defineProperty(o,'pageX',{value:nx+window.scrollX});Object.defineProperty(o,'pageY',{value:ny+window.scrollY});Object.defineProperty(o,'offsetX',{value:nx-r.left});Object.defineProperty(o,'offsetY',{value:ny-r.top});o.__drgFixed=1;}catch(_){}}
+if(e.touches){for(var i=0;i<e.touches.length;i++)m(e.touches[i]);for(var j=0;j<e.changedTouches.length;j++)m(e.changedTouches[j]);e.__drgFixed=1;}else m(e);}
+['mousedown','mousemove','mouseup','click','pointerdown','pointermove','pointerup','touchstart','touchmove','touchend'].forEach(function(t){window.addEventListener(t,fix,{capture:true,passive:true});});
+})();</script>
+<article class="drg-info"><h2>About Road and River Hopper</h2><p>This classic crossing game has you guiding a frog from the bottom of the screen to the top. First comes a road full of traffic, then a river where you have to hop between floating logs. Each crossing has a 30-second timer, and you have three lives. Reaching the far side earns 100 points, and bigger rewards of 500 points are on offer for completing the full set. It is a game of patience, timing and nerve.</p><h2>How to play</h2><p>Move one hop at a time to cross the road and then the river. Avoid the traffic and do not fall in the water. Land on logs to cross the river. Each crossing must be done within 30 seconds. You have three lives.</p><h2>Controls</h2><ul><li>Arrow keys: hop up, down, left and right</li><li>Swipe on touch screens</li><li>On-screen buttons</li></ul><h2>Tips</h2><ul><li>Wait at the edge of each lane until there is a clear gap, then commit.</li><li>On the river, ride a log sideways while you wait for the next one.</li><li>Backing down a lane is often safer than pushing forward.</li><li>Keep an eye on the 30-second timer, but do not rush into traffic because of it.</li></ul><h2>Questions</h2><dl><dt>How long do I have for each crossing?</dt><dd>30 seconds.</dd><dt>Can I play on my phone?</dt><dd>Yes, by swiping or using the buttons.</dd><dt>What happens in the water?</dt><dd>Falling in costs a life. Stay on the logs.</dd></dl></article>
+<footer class="drg-foot"><div><a href="/">All games</a><a href="/guides/">Guides</a><a href="/about.html">About</a><a href="/privacy-policy.html">Privacy Policy</a><a href="/terms.html">Terms</a><a href="/contact.html">Contact</a></div><div>&copy; 2026 ArcadeHub &bull; Free browser games</div></footer>
 </body>
 </html>

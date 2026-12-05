@@ -41,7 +41,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.darkrealmgames.co.uk/color-switch.html</loc>
+    <loc>https://www.darkrealmgames.co.uk/colour-ring-jump.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -61,12 +61,12 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.darkrealmgames.co.uk/frogger.html</loc>
+    <loc>https://www.darkrealmgames.co.uk/road-river-hopper.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.darkrealmgames.co.uk/fruit-slicer.html</loc>
+    <loc>https://www.darkrealmgames.co.uk/fruit-splash.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -81,7 +81,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.darkrealmgames.co.uk/helix-jump.html</loc>
+    <loc>https://www.darkrealmgames.co.uk/spiral-drop.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -106,7 +106,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.darkrealmgames.co.uk/mole-bash.html</loc>
+    <loc>https://www.darkrealmgames.co.uk/banana-bash.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -126,12 +126,12 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.darkrealmgames.co.uk/piano-tiles.html</loc>
+    <loc>https://www.darkrealmgames.co.uk/tap-the-tiles.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.darkrealmgames.co.uk/pong.html</loc>
+    <loc>https://www.darkrealmgames.co.uk/paddle-duel.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -211,7 +211,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.darkrealmgames.co.uk/tunnel-rush.html</loc>
+    <loc>https://www.darkrealmgames.co.uk/hex-tunnel.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -249,5 +249,75 @@
     <loc>https://www.darkrealmgames.co.uk/terms.html</loc>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://www.darkrealmgames.co.uk/action.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.darkrealmgames.co.uk/puzzle.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.darkrealmgames.co.uk/classic.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.darkrealmgames.co.uk/racing.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.darkrealmgames.co.uk/sports.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.darkrealmgames.co.uk/word.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.darkrealmgames.co.uk/kids.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.darkrealmgames.co.uk/guides/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.darkrealmgames.co.uk/guides/slide-2048-strategy.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.darkrealmgames.co.uk/guides/snake-tips.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.darkrealmgames.co.uk/guides/best-games-for-young-kids.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.darkrealmgames.co.uk/guides/browser-games-safety-for-parents.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.darkrealmgames.co.uk/guides/quick-games-for-a-break.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.darkrealmgames.co.uk/guides/solitaire-rules-for-beginners.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
   </url>
 </urlset>

@@ -1,0 +1,44 @@
+{
+  "redirects": [
+    {
+      "source": "/fruit-slicer.html",
+      "destination": "/fruit-splash.html",
+      "permanent": true
+    },
+    {
+      "source": "/frogger.html",
+      "destination": "/road-river-hopper.html",
+      "permanent": true
+    },
+    {
+      "source": "/color-switch.html",
+      "destination": "/colour-ring-jump.html",
+      "permanent": true
+    },
+    {
+      "source": "/helix-jump.html",
+      "destination": "/spiral-drop.html",
+      "permanent": true
+    },
+    {
+      "source": "/piano-tiles.html",
+      "destination": "/tap-the-tiles.html",
+      "permanent": true
+    },
+    {
+      "source": "/pong.html",
+      "destination": "/paddle-duel.html",
+      "permanent": true
+    },
+    {
+      "source": "/tunnel-rush.html",
+      "destination": "/hex-tunnel.html",
+      "permanent": true
+    },
+    {
+      "source": "/mole-bash.html",
+      "destination": "/banana-bash.html",
+      "permanent": true
+    }
+  ]
+}
