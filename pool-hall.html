@@ -110,7 +110,7 @@ canvas{display:block;cursor:crosshair;touch-action:none}
 <div id="canvas-wrap">
   <canvas id="cv"></canvas>
 </div>
-<div class="hint">Click the cue ball, drag toward your target, then release to shoot.</div>
+<div class="hint">Click the cue ball, drag back away from your target, then release to shoot.</div>
 <div id="overlay">
   <div class="ov-box">
     <h2 id="ov-title">Cleared!</h2>
@@ -302,8 +302,9 @@ function releaseAim(){
   aiming = false;
   const cb = cueBall();
   if(!cb) return;
-  const dx = aimEnd.x - aimStart.x;
-  const dy = aimEnd.y - aimStart.y;
+  // Pull-back shot: the ball travels away from the drag point, along the aim line
+  const dx = aimStart.x - aimEnd.x;
+  const dy = aimStart.y - aimEnd.y;
   const power = Math.min(Math.hypot(dx,dy)*SHOT_MULT, MAX_SPEED);
   if(power < .1){ return; }
   const len = Math.hypot(dx,dy);
@@ -377,7 +378,8 @@ function drawScene(){
     ctx.restore();
 
     // Cue stick
-    const ang = Math.atan2(aimEnd.y-aimStart.y, aimEnd.x-aimStart.x);
+    // Stick sits behind the cue ball, on the drag side, opposite the shot direction
+    const ang = Math.atan2(aimStart.y-aimEnd.y, aimStart.x-aimEnd.x);
     const stickLen = BW * 0.4;
     const sx1 = aimStart.x - Math.cos(ang) * R * 1.3;
     const sy1 = aimStart.y - Math.sin(ang) * R * 1.3;
