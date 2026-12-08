@@ -158,13 +158,14 @@ function pockets(){
 function rack(){
   const cx = PW + BW * 0.65, cy = H/2;
   const balls = [];
-  const rows = [[0],[1,2],[3,8,4],[5,6,7],[9,10,11,12]];
+  // Balls 1-13 (no plain white ball in the rack, so only the cue ball is white)
+  const rows = [[1],[2,3],[4,8,5],[6,7,9],[10,11,12,13]];
   const off = R*2.02;
   rows.forEach((row, ri) => {
     row.forEach((cidx, ci) => {
       const y = cy + (ci - (row.length-1)/2) * off;
       const x = cx + ri * off * Math.sin(Math.PI/3);
-      balls.push({x, y, vx:0, vy:0, r:R, col:COLORS[Math.min(cidx,8)], pocketed:false, id:cidx});
+      balls.push({x, y, vx:0, vy:0, r:R, col:(cidx===8?COLORS[8]:COLORS[((cidx-1)%7)+1]), pocketed:false, id:cidx});
     });
   });
   // Add a 13th colored ball to fill rack
@@ -492,7 +493,7 @@ var n=c.nextElementSibling;while(n&&!/drg-more|drg-info|drg-foot/.test(n.classNa
 var avail=window.innerHeight-top-below-8;if(avail<r.height&&avail>r.height*0.55){c.style.maxHeight=avail+'px';c.style.width='auto';c.style.height='auto';}else{c.style.width='';c.style.height='';}}
 window.addEventListener('load',function(){setTimeout(fit,60);});window.addEventListener('resize',function(){setTimeout(fit,60);});
 document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('button'))setTimeout(fit,80);},true);
-function fix(e){var c=cv();if(!c||e.__drgFixed)return;var r=c.getBoundingClientRect();var s=r.width/c.width;if(!(s<0.995))return;
+function fix(e){return;/* this game already converts taps to canvas size itself; remapping here too doubled the offset */var c=cv();if(!c||e.__drgFixed)return;var r=c.getBoundingClientRect();var s=r.width/c.width;if(!(s<0.995))return;
 function m(o){if(!o||o.__drgFixed)return;var x=o.clientX,y=o.clientY;if(x<r.left-40||x>r.right+40||y<r.top-40||y>r.bottom+40)return;
 var nx=r.left+(x-r.left)/s,ny=r.top+(y-r.top)/s;try{Object.defineProperty(o,'clientX',{value:nx});Object.defineProperty(o,'clientY',{value:ny});Object.defineProperty(o,'pageX',{value:nx+window.scrollX});Object.defineProperty(o,'pageY',{value:ny+window.scrollY});Object.defineProperty(o,'offsetX',{value:nx-r.left});Object.defineProperty(o,'offsetY',{value:ny-r.top});o.__drgFixed=1;}catch(_){}}
 if(e.touches){for(var i=0;i<e.touches.length;i++)m(e.touches[i]);for(var j=0;j<e.changedTouches.length;j++)m(e.changedTouches[j]);e.__drgFixed=1;}else m(e);}

@@ -277,7 +277,8 @@ function loop(){
     const pg=ctx.createRadialGradient(player.x,player.y,2,player.x,player.y,player.r);
     pg.addColorStop(0,'rgba(200,0,255,.8)');pg.addColorStop(1,'rgba(200,0,255,.1)');
     ctx.fillStyle=pg;ctx.fill();ctx.stroke();
-    // Sword trail
+    // Sword trail: points at the nearest enemy, which is where your shots go
+    const aimT=nearest(); if(aimT) player.angle=Math.atan2(aimT.y-player.y,aimT.x-player.x);
     ctx.beginPath();ctx.moveTo(player.x,player.y);
     ctx.lineTo(player.x+Math.cos(player.angle)*player.r*2.5,player.y+Math.sin(player.angle)*player.r*2.5);
     ctx.strokeStyle='#ff9900';ctx.lineWidth=3;ctx.stroke();
@@ -320,7 +321,6 @@ document.addEventListener('mousemove',e=>{
   const r=cv.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;
   player.x=e.clientX-r.left;player.y=e.clientY-r.top;
-  player.angle=Math.atan2(e.clientY-r.top-player.y,e.clientX-r.left-player.x);
 });
 
 // WASD

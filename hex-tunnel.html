@@ -47,7 +47,7 @@ canvas{display:block;border-radius:6px;box-shadow:0 0 50px rgba(255,0,255,.3);cu
 </head>
 <body>
 <nav class="drg-bar" aria-label="Site"><a href="/">&#9664; All games</a><span class="drg-brand">ArcadeHub</span></nav>
-<div id="htp-overlay" style="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.87);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif"><div style="background:#0d1117;border:2px solid #7c3aed;border-radius:18px;padding:26px 20px;max-width:320px;width:100%;text-align:center;color:#fff;box-shadow:0 0 50px rgba(124,58,237,.35)"><div style="font-size:2.2rem;margin-bottom:8px">&#127918;</div><h2 style="margin:0 0 12px;font-size:1.15rem;color:#a78bfa;letter-spacing:.02em">How to Play</h2><p style="margin:0 0 18px;font-size:.88rem;line-height:1.65;color:#cbd5e1">Arrow keys or tap left and right halves to dodge obstacles<br>Avoid the coloured walls rushing toward you<br>Speed increases as you go!</p><button onclick="document.getElementById('htp-overlay').remove()" style="background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border:none;border-radius:10px;padding:12px 0;font-size:1rem;font-weight:700;cursor:pointer;width:100%;letter-spacing:.04em">&#9654; Let's Play!</button></div></div>
+<div id="htp-overlay" style="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.87);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif"><div style="background:#0d1117;border:2px solid #7c3aed;border-radius:18px;padding:26px 20px;max-width:320px;width:100%;text-align:center;color:#fff;box-shadow:0 0 50px rgba(124,58,237,.35)"><div style="font-size:2.2rem;margin-bottom:8px">&#127918;</div><h2 style="margin:0 0 12px;font-size:1.15rem;color:#a78bfa;letter-spacing:.02em">How to Play</h2><p style="margin:0 0 18px;font-size:.88rem;line-height:1.65;color:#cbd5e1">Arrow keys, or tap left and right halves, to dodge obstacles<br>Avoid the coloured walls rushing toward you<br>Speed increases as you go!</p><button onclick="document.getElementById('htp-overlay').remove()" style="background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border:none;border-radius:10px;padding:12px 0;font-size:1rem;font-weight:700;cursor:pointer;width:100%;letter-spacing:.04em">&#9654; Let's Play!</button></div></div>
 <h1>HEX TUNNEL</h1>
 <div class="scores">
   <div class="score-box"><div class="score-label">Score</div><div class="score-val" id="el-score">0</div></div>
@@ -279,18 +279,25 @@ document.addEventListener('keyup', e => {
   if(e.code==='ArrowRight') keyRight=false;
 });
 
+// Touch: hold the left or right half to move that way, or drag left/right (the player follows your finger)
+let touchMoved = 0;
 cv.addEventListener('touchstart', e => {
   e.preventDefault();
+  const r = cv.getBoundingClientRect();
   touchStartX = e.touches[0].clientX;
+  touchMoved = 0;
+  const left = touchStartX - r.left < r.width/2;
+  keyLeft = left; keyRight = !left;
 }, {passive:false});
 cv.addEventListener('touchmove', e => {
   e.preventDefault();
   if(touchStartX === null) return;
   const dx = e.touches[0].clientX - touchStartX;
-  tunnelRotation += dx * 0.01;
+  touchMoved += Math.abs(dx);
+  if(touchMoved > 8){ keyLeft = false; keyRight = false; tunnelRotation -= dx * 0.01; }
   touchStartX = e.touches[0].clientX;
 }, {passive:false});
-cv.addEventListener('touchend', e => { touchStartX = null; }, {passive:false});
+cv.addEventListener('touchend', e => { touchStartX = null; keyLeft = false; keyRight = false; }, {passive:false});
 
 window.addEventListener('resize', () => { resize(); });
 

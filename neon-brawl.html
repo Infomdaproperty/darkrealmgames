@@ -173,6 +173,7 @@ function aiMove(bot){
   targets.forEach(t=>{if(Math.hypot(t.x-bot.x,t.y-bot.y)<Math.hypot(tgt.x-bot.x,tgt.y-bot.y))tgt=t;});
   const dx=tgt.x-bot.x,dy=tgt.y-bot.y,dist=Math.hypot(dx,dy);
   const spd=1.5;
+  if(Math.abs(dx)>2)bot.facing=dx>0?1:-1; // face the target, so the punch shows on the correct side
   if(dist>bot.r+tgt.r+15){bot.vx=dx/dist*spd;bot.vy=dy/dist*spd;}
   else{bot.vx*=0.5;bot.vy*=0.5;if(Math.random()<0.08)tryPunch(bot);}
 }

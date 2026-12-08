@@ -46,7 +46,7 @@ canvas{display:block;border-radius:6px;box-shadow:0 0 40px rgba(255,79,160,.18);
 </head>
 <body>
 <nav class="drg-bar" aria-label="Site"><a href="/">&#9664; All games</a><span class="drg-brand">ArcadeHub</span></nav>
-<div id="htp-overlay" style="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.87);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif"><div style="background:#0d1117;border:2px solid #7c3aed;border-radius:18px;padding:26px 20px;max-width:320px;width:100%;text-align:center;color:#fff;box-shadow:0 0 50px rgba(124,58,237,.35)"><div style="font-size:2.2rem;margin-bottom:8px">&#127918;</div><h2 style="margin:0 0 12px;font-size:1.15rem;color:#a78bfa;letter-spacing:.02em">How to Play</h2><p style="margin:0 0 18px;font-size:.88rem;line-height:1.65;color:#cbd5e1">Aim with your mouse or finger<br>Shoot to join 3 or more of the same colour<br>Groups of 5 or more score double!</p><button onclick="document.getElementById('htp-overlay').remove()" style="background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border:none;border-radius:10px;padding:12px 0;font-size:1rem;font-weight:700;cursor:pointer;width:100%;letter-spacing:.04em">&#9654; Let's Play!</button></div></div>
+<div id="htp-overlay" style="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.87);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif"><div style="background:#0d1117;border:2px solid #7c3aed;border-radius:18px;padding:26px 20px;max-width:320px;width:100%;text-align:center;color:#fff;box-shadow:0 0 50px rgba(124,58,237,.35)"><div style="font-size:2.2rem;margin-bottom:8px">&#127918;</div><h2 style="margin:0 0 12px;font-size:1.15rem;color:#a78bfa;letter-spacing:.02em">How to Play</h2><p style="margin:0 0 18px;font-size:.88rem;line-height:1.65;color:#cbd5e1">Aim with your mouse or finger: the dotted line shows where the bubble will go<br>Shoot to join 3 or more of the same colour<br>Groups of 5 or more score double!</p><button onclick="document.getElementById('htp-overlay').remove()" style="background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border:none;border-radius:10px;padding:12px 0;font-size:1rem;font-weight:700;cursor:pointer;width:100%;letter-spacing:.04em">&#9654; Let's Play!</button></div></div>
 <h1>BUBBLE BLAST</h1>
 <div class="scores">
   <div class="score-box"><div class="score-label">Score</div><div class="score-val" id="el-score">0</div></div>
@@ -54,7 +54,7 @@ canvas{display:block;border-radius:6px;box-shadow:0 0 40px rgba(255,79,160,.18);
   <div class="score-box"><div class="score-label">Best</div><div class="score-val" id="el-best">0</div></div>
 </div>
 <canvas id="cv"></canvas>
-<div class="hint">Aim and click / tap to shoot</div>
+<div class="hint">Drag to aim, then click or let go to shoot</div>
 <div id="overlay">
   <div class="ov-box">
     <h2 id="ov-title">GAME OVER</h2>
@@ -124,6 +124,31 @@ function spawnParticles(x,y,col,n=8){
     const a=Math.random()*Math.PI*2,s=Math.random()*5+1;
     particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,col,r:Math.random()*4+2});
   }
+}
+
+function aimPath(angle){
+  // Simulate the shot in small steps and drop a dot every few steps
+  const pts=[];let x=LAUNCH_X,y=LAUNCH_Y,vx=Math.cos(angle)*7,vy=Math.sin(angle)*7;
+  for(let step=0;step<400;step++){
+    x+=vx;y+=vy;
+    if(x<BR){x=BR;vx*=-1;}
+    if(x>W-BR){x=W-BR;vx*=-1;}
+    let hit=y<BR+GRID_Y;
+    if(!hit){
+      for(let r=0;r<grid.length&&!hit;r++)for(let c=0;c<COLS;c++){
+        if(grid[r][c].alive&&Math.hypot(x-cellX(c,r),y-cellY(r))<BR+BR-2){hit=true;break;}
+      }
+    }
+    if(step%3===0||hit)pts.push({x,y});
+    if(hit)break;
+  }
+  return pts;
+}
+
+function aimAt(mx,my){
+  let a=Math.atan2(my-LAUNCH_Y,mx-LAUNCH_X);
+  if(a>-0.15)a=-0.15;if(a<-Math.PI+0.15)a=-Math.PI+0.15;
+  aimAngle=a;return a;
 }
 
 function shoot(angle){
@@ -260,12 +285,22 @@ function loop(){
   particles.forEach(p=>{ctx.globalAlpha=p.life;ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();});
   ctx.globalAlpha=1;
 
-  // Aim line
+  // Aim line: dotted guide that follows the real path, bouncing off the side walls
   if(!bullet&&gameState==='playing'){
-    ctx.strokeStyle='rgba(255,79,160,.3)';ctx.lineWidth=1.5;ctx.setLineDash([6,8]);
-    ctx.beginPath();ctx.moveTo(LAUNCH_X,LAUNCH_Y);
-    ctx.lineTo(LAUNCH_X+Math.cos(aimAngle)*120,LAUNCH_Y+Math.sin(aimAngle)*120);
-    ctx.stroke();ctx.setLineDash([]);
+    const path=aimPath(aimAngle);
+    ctx.fillStyle=nextBulletColor;
+    for(let i=0;i<path.length;i++){
+      const pt=path[i];
+      ctx.globalAlpha=0.9-0.55*(i/path.length);
+      ctx.beginPath();ctx.arc(pt.x,pt.y,i%2?2:3,0,Math.PI*2);ctx.fill();
+    }
+    ctx.globalAlpha=1;
+    // Ghost bubble where the shot will stop
+    const end=path[path.length-1];
+    if(end){
+      ctx.strokeStyle=nextBulletColor;ctx.lineWidth=2;ctx.setLineDash([4,4]);
+      ctx.beginPath();ctx.arc(end.x,end.y,BR-2,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+    }
     // Current ball to shoot - show clearly with gradient
     ctx.shadowColor=nextBulletColor;ctx.shadowBlur=14;
     ctx.beginPath();ctx.arc(LAUNCH_X,LAUNCH_Y,BR,0,Math.PI*2);
@@ -290,27 +325,25 @@ function loop(){
 
 cv.addEventListener('mousemove',e=>{
   const r=cv.getBoundingClientRect();
-  const mx=e.clientX-r.left,my=e.clientY-r.top;
-  aimAngle=Math.atan2(my-LAUNCH_Y,mx-LAUNCH_X);
-  if(aimAngle>-0.15)aimAngle=-0.15;
-  if(aimAngle<-Math.PI+0.15)aimAngle=-Math.PI+0.15;
+  aimAt(e.clientX-r.left,e.clientY-r.top);
 });
 cv.addEventListener('click',e=>{
   if(gameState!=='playing')return;
   const r=cv.getBoundingClientRect();
-  const mx=e.clientX-r.left,my=e.clientY-r.top;
-  let a=Math.atan2(my-LAUNCH_Y,mx-LAUNCH_X);
-  if(a>-0.15)a=-0.15;if(a<-Math.PI+0.15)a=-Math.PI+0.15;
-  shoot(a);
+  shoot(aimAt(e.clientX-r.left,e.clientY-r.top));
 });
-cv.addEventListener('touchend',e=>{
+// Phone: touch and drag to aim (the guide line follows your finger), lift to shoot
+function touchAim(e){
   e.preventDefault();
   if(gameState!=='playing')return;
   const t=e.changedTouches[0],r=cv.getBoundingClientRect();
-  const mx=t.clientX-r.left,my=t.clientY-r.top;
-  let a=Math.atan2(my-LAUNCH_Y,mx-LAUNCH_X);
-  if(a>-0.15)a=-0.15;if(a<-Math.PI+0.15)a=-Math.PI+0.15;
-  aimAngle=a;shoot(a);
+  aimAt(t.clientX-r.left,t.clientY-r.top);
+}
+cv.addEventListener('touchstart',touchAim,{passive:false});
+cv.addEventListener('touchmove',touchAim,{passive:false});
+cv.addEventListener('touchend',e=>{
+  touchAim(e);
+  if(gameState==='playing')shoot(aimAngle);
 },{passive:false});
 window.addEventListener('resize',()=>resize());
 newGame();

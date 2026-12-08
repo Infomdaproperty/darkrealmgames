@@ -320,7 +320,15 @@ cv.addEventListener('touchmove',e=>{
   aimX=Math.max(GX,Math.min(GX+GW,t.clientX-r.left));
   aimY=Math.max(GY,Math.min(GY+GH,t.clientY-r.top));
 },{passive:false});
-cv.addEventListener('touchstart',e=>{e.preventDefault();if(gameState==='ready')charging=true;},{passive:false});
+cv.addEventListener('touchstart',e=>{
+  e.preventDefault();
+  if(gameState!=='ready')return;
+  // Aim where the finger first touches, so a simple tap kicks to that spot
+  const t=e.touches[0],r=cv.getBoundingClientRect();
+  aimX=Math.max(GX,Math.min(GX+GW,t.clientX-r.left));
+  aimY=Math.max(GY,Math.min(GY+GH,t.clientY-r.top));
+  charging=true;
+},{passive:false});
 cv.addEventListener('touchend',e=>{e.preventDefault();kickBall();},{passive:false});
 document.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(gameState==='ready')charging=true;}});
 document.addEventListener('keyup',e=>{if(e.code==='Space'){e.preventDefault();kickBall();}});
