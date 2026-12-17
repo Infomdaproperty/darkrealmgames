@@ -39,6 +39,56 @@
       "source": "/mole-bash.html",
       "destination": "/banana-bash.html",
       "permanent": true
+    },
+    {
+      "source": "/fruit-slicer",
+      "destination": "/fruit-splash.html",
+      "permanent": true
+    },
+    {
+      "source": "/frogger",
+      "destination": "/road-river-hopper.html",
+      "permanent": true
+    },
+    {
+      "source": "/color-switch",
+      "destination": "/colour-ring-jump.html",
+      "permanent": true
+    },
+    {
+      "source": "/helix-jump",
+      "destination": "/spiral-drop.html",
+      "permanent": true
+    },
+    {
+      "source": "/piano-tiles",
+      "destination": "/tap-the-tiles.html",
+      "permanent": true
+    },
+    {
+      "source": "/pong",
+      "destination": "/paddle-duel.html",
+      "permanent": true
+    },
+    {
+      "source": "/tunnel-rush",
+      "destination": "/hex-tunnel.html",
+      "permanent": true
+    },
+    {
+      "source": "/mole-bash",
+      "destination": "/banana-bash.html",
+      "permanent": true
+    },
+    {
+      "source": "/:page((?!guides(?:$|/))[a-z0-9-]+)",
+      "destination": "/:page.html",
+      "permanent": true
+    },
+    {
+      "source": "/guides/:page((?!index(?:$|/))[a-z0-9-]+)",
+      "destination": "/guides/:page.html",
+      "permanent": true
     }
   ]
 }
