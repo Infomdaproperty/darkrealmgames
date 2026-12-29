@@ -2,9 +2,12 @@
 <html lang="en">
 <head>
 <script id="drg-fps-cap">/* Cap animation at 60 fps so games run at the same speed on 90/120/144 Hz screens */
-(function(){var raf=window.requestAnimationFrame.bind(window),caf=window.cancelAnimationFrame.bind(window),q=new Map(),n=0,last=-1,gate=-1,MIN=1000/60-2;
-window.requestAnimationFrame=function(cb){var id=++n;function run(ts){if(!q.has(id))return;if(ts!==gate){if(last>=0&&ts-last<MIN){q.set(id,raf(run));return;}last=ts;gate=ts;}q.delete(id);cb(ts);}q.set(id,raf(run));return id;};
-window.cancelAnimationFrame=function(id){var h=q.get(id);if(h!==undefined){caf(h);q.delete(id);}};})();</script>
+(function(){var held=0,raf=window.requestAnimationFrame.bind(window),caf=window.cancelAnimationFrame.bind(window),q=new Map(),n=0,last=-1,gate=-1,MIN=1000/60-2;
+window.requestAnimationFrame=function(cb){var id=++n;function run(ts){if(!q.has(id))return;if(document.getElementById('htp-overlay')&&++held>3){q.set(id,raf(run));return;}if(ts!==gate){if(last>=0&&ts-last<MIN){q.set(id,raf(run));return;}last=ts;gate=ts;}q.delete(id);cb(ts);}q.set(id,raf(run));return id;};
+window.cancelAnimationFrame=function(id){var h=q.get(id);if(h!==undefined){caf(h);q.delete(id);}};
+/* Let's Play: close the instructions and start a fresh game (nothing runs while they are open) */
+var si=window.setInterval;window.setInterval=function(f,ms){return si(function(){if(!document.getElementById('htp-overlay'))f();},ms);};
+window.drgPlay=function(){var o=document.getElementById('htp-overlay');if(!o)return;o.remove();q.forEach(function(h){caf(h);});q.clear();var s=window.newGame||window.startGame||window.startRace;if(s)s();};})();</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Hex Tunnel: Free Speed Reaction Game | ArcadeHub</title>
@@ -47,7 +50,7 @@ canvas{display:block;border-radius:6px;box-shadow:0 0 50px rgba(255,0,255,.3);cu
 </head>
 <body>
 <nav class="drg-bar" aria-label="Site"><a href="/">&#9664; All games</a><span class="drg-brand">ArcadeHub</span></nav>
-<div id="htp-overlay" style="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.87);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif"><div style="background:#0d1117;border:2px solid #7c3aed;border-radius:18px;padding:26px 20px;max-width:320px;width:100%;text-align:center;color:#fff;box-shadow:0 0 50px rgba(124,58,237,.35)"><div style="font-size:2.2rem;margin-bottom:8px">&#127918;</div><h2 style="margin:0 0 12px;font-size:1.15rem;color:#a78bfa;letter-spacing:.02em">How to Play</h2><p style="margin:0 0 18px;font-size:.88rem;line-height:1.65;color:#cbd5e1">Arrow keys, or tap left and right halves, to dodge obstacles<br>Avoid the coloured walls rushing toward you<br>Speed increases as you go!</p><button onclick="document.getElementById('htp-overlay').remove()" style="background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border:none;border-radius:10px;padding:12px 0;font-size:1rem;font-weight:700;cursor:pointer;width:100%;letter-spacing:.04em">&#9654; Let's Play!</button></div></div>
+<div id="htp-overlay" style="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.87);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif"><div style="background:#0d1117;border:2px solid #7c3aed;border-radius:18px;padding:26px 20px;max-width:320px;width:100%;text-align:center;color:#fff;box-shadow:0 0 50px rgba(124,58,237,.35)"><div style="font-size:2.2rem;margin-bottom:8px">&#127918;</div><h2 style="margin:0 0 12px;font-size:1.15rem;color:#a78bfa;letter-spacing:.02em">How to Play</h2><p style="margin:0 0 18px;font-size:.88rem;line-height:1.65;color:#cbd5e1">Arrow keys, or tap left and right halves, to dodge obstacles<br>Avoid the coloured walls rushing toward you<br>Speed increases as you go!</p><button onclick="drgPlay()" style="background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border:none;border-radius:10px;padding:12px 0;font-size:1rem;font-weight:700;cursor:pointer;width:100%;letter-spacing:.04em">&#9654; Let's Play!</button></div></div>
 <h1>HEX TUNNEL</h1>
 <div class="scores">
   <div class="score-box"><div class="score-label">Score</div><div class="score-val" id="el-score">0</div></div>
@@ -70,7 +73,17 @@ let W, H;
 
 const SIDES = 6; // hexagonal tunnel
 const TUNNEL_SEGMENTS = 20;
-const PLAYER_DIST = 0.15; // fraction from center to player on a "ring"
+const FOV = 300;
+const TURN = 0.065;
+const SIDE = Math.PI*2/SIDES;
+// The player stays at the bottom of the screen and the tunnel turns around them
+const playerR = () => H * 0.4;
+const tunnelR = () => Math.max(W, H) * 0.8;
+
+// How far from the centre a wall is, measured along the line the player is on
+function wallAtPlayer(z, inSide){
+  return tunnelR() * FOV/(FOV+z) * Math.cos(SIDE/2) / Math.cos(inSide - SIDE/2);
+}
 
 let tunnelRotation, speed, score, best, gameState, raf;
 let obstacles, hueOffset;
@@ -102,9 +115,6 @@ function newGame(){
   best = +(localStorage.getItem('tunnelrush_best') || 0);
   gameState = 'playing';
   obstacles = [];
-  for(let i=1;i<=TUNNEL_SEGMENTS;i++){
-    if(i % 3 === 0) obstacles.push(makeObstacle(i * 60));
-  }
   updateHUD();
   cancelAnimationFrame(raf);
   raf = requestAnimationFrame(loop);
@@ -137,51 +147,38 @@ function loop(){
 
   if(gameState === 'playing'){
     // Rotation from keys
-    if(keyLeft) tunnelRotation += 0.04;
-    if(keyRight) tunnelRotation -= 0.04;
+    if(keyLeft) tunnelRotation -= TURN;
+    if(keyRight) tunnelRotation += TURN;
 
     // Advance
     obstacles.forEach(o => o.z -= speed);
-    speed = Math.min(8, 2.5 + score * 0.01);
-
-    // Score
-    obstacles.forEach(o => {
-      if(!o.passed && o.z < 0){
-        o.passed = true; score++;
-        updateHUD();
-      }
-    });
+    speed = Math.min(6, 2.5 + score * 0.02);
 
     // Remove off-screen, spawn new
     obstacles = obstacles.filter(o => o.z > -10);
-    const maxZ = obstacles.reduce((m,o)=>o.z>m?o.z:m, 0);
     while(obstacles.length < TUNNEL_SEGMENTS / 3){
-      const nz = maxZ + 60 + Math.random()*40;
+      const maxZ = obstacles.reduce((m,o)=>o.z>m?o.z:m, 700);
+      const nz = maxZ + 170 + Math.random()*60;
       obstacles.push(makeObstacle(nz));
     }
 
-    // Collision check: player is at z=0, angle 0 offset by tunnelRotation
-    // Player occupies a small arc. For simplicity: check the first few obstacles near z < 20
+    // A wall hits when the piece you can see reaches the white dot
+    const angle = (((Math.PI - tunnelRotation) % (Math.PI*2)) + Math.PI*2) % (Math.PI*2);
+    const playerSide = Math.floor(angle / SIDE) % SIDES, inSide = angle % SIDE;
     for(const o of obstacles){
-      if(o.z < 25 && o.z > -5){
-        // Which side is the player on?
-        // Player angle = -tunnelRotation (they're fixed, tunnel rotates)
-        const playerAngle = ((-tunnelRotation % (Math.PI*2)) + Math.PI*2) % (Math.PI*2);
-        const playerSide = Math.floor((playerAngle / (Math.PI*2)) * SIDES) % SIDES;
-        if(o.blocked.has(playerSide)){
-          die();
-          return;
-        }
-      }
+      if(o.passed) continue;
+      const inner = wallAtPlayer(o.z, inSide), outer = wallAtPlayer(o.z-20, inSide);
+      if(o.blocked.has(playerSide) && outer > playerR()-6 && inner < playerR()+6){ die(); break; }
+      if(inner >= playerR()+6){ o.passed = true; score++; updateHUD(); }
     }
   }
 
   // Draw
   ctx.fillStyle = '#000'; ctx.fillRect(0,0,W,H);
 
-  const fov = 300;
+  const fov = FOV;
   const cx = W/2, cy = H/2;
-  const maxR = Math.max(W, H) * 0.8;
+  const maxR = tunnelR();
 
   // Draw tunnel rings from far to near
   const sortedObs = [...obstacles].sort((a,b) => b.z - a.z);
@@ -241,10 +238,7 @@ function loop(){
   });
 
   // Player indicator
-  const playerAngle = -tunnelRotation - Math.PI/2;
-  const pr = maxR * 0.18;
-  const px = cx + Math.cos(playerAngle) * pr;
-  const py = cy + Math.sin(playerAngle) * pr;
+  const px = cx, py = cy + playerR();
   ctx.save();
   ctx.shadowColor = '#fff'; ctx.shadowBlur = 20;
   ctx.fillStyle = '#fff';
@@ -294,7 +288,7 @@ cv.addEventListener('touchmove', e => {
   if(touchStartX === null) return;
   const dx = e.touches[0].clientX - touchStartX;
   touchMoved += Math.abs(dx);
-  if(touchMoved > 8){ keyLeft = false; keyRight = false; tunnelRotation -= dx * 0.01; }
+  if(touchMoved > 8){ keyLeft = false; keyRight = false; tunnelRotation += dx * 0.01; }
   touchStartX = e.touches[0].clientX;
 }, {passive:false});
 cv.addEventListener('touchend', e => { touchStartX = null; keyLeft = false; keyRight = false; }, {passive:false});
@@ -304,7 +298,7 @@ window.addEventListener('resize', () => { resize(); });
 newGame();
 </script>
 <style id="drg-nav-css">
-.drg-info{width:100%;max-width:680px;margin:28px auto 0;padding:22px 20px;border-radius:12px;background:rgba(10,10,24,.72);border:1px solid rgba(168,85,247,.2);font:400 15px/1.65 system-ui,-apple-system,'Segoe UI',sans-serif;color:#d9d4ea;text-align:left;user-select:text;-webkit-user-select:text;flex-shrink:0;position:relative;z-index:100001}
+.drg-info{width:100%;max-width:680px;margin:28px auto 0;padding:22px 20px;border-radius:12px;background:rgba(10,10,24,.72);border:1px solid rgba(168,85,247,.2);font:400 15px/1.65 system-ui,-apple-system,'Segoe UI',sans-serif;color:#d9d4ea;text-align:left;user-select:text;-webkit-user-select:text;flex-shrink:0;position:relative;z-index:1}
 .drg-info h2{font:700 17px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;color:#fff;-webkit-text-fill-color:#fff;background:none;margin:22px 0 8px;letter-spacing:0;text-transform:none}
 .drg-info h2:first-child{margin-top:0}
 .drg-info p{margin:0 0 10px}
@@ -313,7 +307,7 @@ newGame();
 .drg-info dt{font-weight:700;color:#fff;margin-top:10px}
 .drg-info dd{margin:2px 0 0 0}
 .drg-info a{color:#c4a5ff}
-.drg-foot{width:100%;max-width:680px;margin:24px auto 0;padding:12px 10px 4px;text-align:center;font:500 12px/1.8 system-ui,-apple-system,'Segoe UI',sans-serif;color:rgba(255,255,255,.35);flex-shrink:0;position:relative;z-index:100001;user-select:text;-webkit-user-select:text}
+.drg-foot{width:100%;max-width:680px;margin:24px auto 0;padding:12px 10px 4px;text-align:center;font:500 12px/1.8 system-ui,-apple-system,'Segoe UI',sans-serif;color:rgba(255,255,255,.35);flex-shrink:0;position:relative;z-index:1;user-select:text;-webkit-user-select:text}
 .drg-foot a{color:rgba(255,255,255,.55);margin:0 7px;text-decoration:none}
 .drg-foot a:hover{color:#c4a5ff}
 
@@ -321,7 +315,7 @@ newGame();
 .drg-bar a{color:#e9ddff;text-decoration:none;padding:4px 6px;border-radius:6px}
 .drg-bar a:hover,.drg-bar a:focus-visible{background:rgba(168,85,247,.25)}
 .drg-bar .drg-brand{color:rgba(255,255,255,.45);font-weight:500;font-size:12px}
-.drg-more{width:100%;max-width:560px;margin:18px auto 0;padding:10px;font:500 13px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;color:#cfc6e8;flex-shrink:0;position:relative;z-index:100001}
+.drg-more{width:100%;max-width:560px;margin:18px auto 0;padding:10px;font:500 13px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;color:#cfc6e8;flex-shrink:0;position:relative;z-index:1}
 .drg-more h2{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.5);margin:0 0 8px;text-align:center;-webkit-text-fill-color:currentColor;background:none}
 .drg-more ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .drg-more a{display:block;text-align:center;padding:10px 6px;border-radius:8px;background:rgba(10,10,24,.72);border:1px solid rgba(168,85,247,.25);color:#e9ddff;text-decoration:none}
