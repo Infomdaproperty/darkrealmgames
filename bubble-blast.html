@@ -2,9 +2,12 @@
 <html lang="en">
 <head>
 <script id="drg-fps-cap">/* Cap animation at 60 fps so games run at the same speed on 90/120/144 Hz screens */
-(function(){var raf=window.requestAnimationFrame.bind(window),caf=window.cancelAnimationFrame.bind(window),q=new Map(),n=0,last=-1,gate=-1,MIN=1000/60-2;
-window.requestAnimationFrame=function(cb){var id=++n;function run(ts){if(!q.has(id))return;if(ts!==gate){if(last>=0&&ts-last<MIN){q.set(id,raf(run));return;}last=ts;gate=ts;}q.delete(id);cb(ts);}q.set(id,raf(run));return id;};
-window.cancelAnimationFrame=function(id){var h=q.get(id);if(h!==undefined){caf(h);q.delete(id);}};})();</script>
+(function(){var held=0,raf=window.requestAnimationFrame.bind(window),caf=window.cancelAnimationFrame.bind(window),q=new Map(),n=0,last=-1,gate=-1,MIN=1000/60-2;
+window.requestAnimationFrame=function(cb){var id=++n;function run(ts){if(!q.has(id))return;if(document.getElementById('htp-overlay')&&++held>3){q.set(id,raf(run));return;}if(ts!==gate){if(last>=0&&ts-last<MIN){q.set(id,raf(run));return;}last=ts;gate=ts;}q.delete(id);cb(ts);}q.set(id,raf(run));return id;};
+window.cancelAnimationFrame=function(id){var h=q.get(id);if(h!==undefined){caf(h);q.delete(id);}};
+/* Let's Play: close the instructions and start a fresh game (nothing runs while they are open) */
+var si=window.setInterval;window.setInterval=function(f,ms){return si(function(){if(!document.getElementById('htp-overlay'))f();},ms);};
+window.drgPlay=function(){var o=document.getElementById('htp-overlay');if(!o)return;o.remove();q.forEach(function(h){caf(h);});q.clear();var s=window.newGame||window.startGame||window.startRace;if(s)s();};})();</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Bubble Blast: Free Bubble Shooter Game for Kids | ArcadeHub</title>
@@ -46,7 +49,7 @@ canvas{display:block;border-radius:6px;box-shadow:0 0 40px rgba(255,79,160,.18);
 </head>
 <body>
 <nav class="drg-bar" aria-label="Site"><a href="/">&#9664; All games</a><span class="drg-brand">ArcadeHub</span></nav>
-<div id="htp-overlay" style="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.87);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif"><div style="background:#0d1117;border:2px solid #7c3aed;border-radius:18px;padding:26px 20px;max-width:320px;width:100%;text-align:center;color:#fff;box-shadow:0 0 50px rgba(124,58,237,.35)"><div style="font-size:2.2rem;margin-bottom:8px">&#127918;</div><h2 style="margin:0 0 12px;font-size:1.15rem;color:#a78bfa;letter-spacing:.02em">How to Play</h2><p style="margin:0 0 18px;font-size:.88rem;line-height:1.65;color:#cbd5e1">Aim with your mouse or finger: the dotted line shows where the bubble will go<br>Shoot to join 3 or more of the same colour<br>Groups of 5 or more score double!</p><button onclick="document.getElementById('htp-overlay').remove()" style="background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border:none;border-radius:10px;padding:12px 0;font-size:1rem;font-weight:700;cursor:pointer;width:100%;letter-spacing:.04em">&#9654; Let's Play!</button></div></div>
+<div id="htp-overlay" style="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.87);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif"><div style="background:#0d1117;border:2px solid #7c3aed;border-radius:18px;padding:26px 20px;max-width:320px;width:100%;text-align:center;color:#fff;box-shadow:0 0 50px rgba(124,58,237,.35)"><div style="font-size:2.2rem;margin-bottom:8px">&#127918;</div><h2 style="margin:0 0 12px;font-size:1.15rem;color:#a78bfa;letter-spacing:.02em">How to Play</h2><p style="margin:0 0 18px;font-size:.88rem;line-height:1.65;color:#cbd5e1">Aim with your mouse or finger: the dotted line shows where the bubble will go<br>Shoot to join 3 or more of the same colour<br>Groups of 5 or more score double!</p><button onclick="drgPlay()" style="background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border:none;border-radius:10px;padding:12px 0;font-size:1rem;font-weight:700;cursor:pointer;width:100%;letter-spacing:.04em">&#9654; Let's Play!</button></div></div>
 <h1>BUBBLE BLAST</h1>
 <div class="scores">
   <div class="score-box"><div class="score-label">Score</div><div class="score-val" id="el-score">0</div></div>
@@ -66,11 +69,12 @@ canvas{display:block;border-radius:6px;box-shadow:0 0 40px rgba(255,79,160,.18);
 <script>
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 let W,H;
-const COLS=7,ROWS=6;
+const COLS=7,ROWS=5;
 const COLORS=['#ff4444','#4488ff','#44cc44','#ffee00','#cc44ff'];
 let BR,BPAD,GRID_Y,LAUNCH_X,LAUNCH_Y,nextBulletColor;
 let grid,bullet,particles,aimAngle;
 let score,shots,best,gameState,raf;
+let rowShift=0; // flips each time a row is added, so bubbles keep their column when they move down
 
 function resize(){
   const a=Math.min(window.innerWidth-8,400);
@@ -95,13 +99,14 @@ function makeGrid(){
   return g;
 }
 
-function cellX(c,r){return BR+(r%2===0?0:BR)+c*(BR*2)+BPAD*c;}
+function isOdd(r){return (r+rowShift)%2===1;}
+function cellX(c,r){return BR+(isOdd(r)?BR:0)+c*(BR*2)+BPAD*c;}
 function cellY(r){return GRID_Y+r*(BR*2-4);}
 
 function newGame(){
   document.getElementById('overlay').classList.remove('show');
   resize();
-  grid=makeGrid();
+  rowShift=0; grid=makeGrid();
   bullet=null; particles=[];
   aimAngle=-Math.PI/2;
   nextBulletColor=randColor();
@@ -133,7 +138,7 @@ function aimPath(angle){
     x+=vx;y+=vy;
     if(x<BR){x=BR;vx*=-1;}
     if(x>W-BR){x=W-BR;vx*=-1;}
-    let hit=y<BR+GRID_Y;
+    let hit=y<GRID_Y;
     if(!hit){
       for(let r=0;r<grid.length&&!hit;r++)for(let c=0;c<COLS;c++){
         if(grid[r][c].alive&&Math.hypot(x-cellX(c,r),y-cellY(r))<BR+BR-2){hit=true;break;}
@@ -157,39 +162,60 @@ function shoot(angle){
   const col=nextBulletColor; nextBulletColor=randColor();
   bullet={x:LAUNCH_X,y:LAUNCH_Y,vx:Math.cos(angle)*7,vy:Math.sin(angle)*7,color:col,r:BR};
   updateHUD();
-  // Add row every 10 shots
-  if(shots%10===0)addRow();
 }
 
 function addRow(){
   // Shift all rows down
   grid.unshift(Array.from({length:COLS},()=>({color:randColor(),alive:true})));
-  if(grid.length>12){gameState='over';showEnd();}
+  rowShift^=1;
 }
 
+function neighbours(r,c){
+  const d=isOdd(r)?0:-1;
+  return [[r,c-1],[r,c+1],[r-1,c+d],[r-1,c+d+1],[r+1,c+d],[r+1,c+d+1]];
+}
+function isAlive(r,c){return !!(grid[r]&&grid[r][c]&&grid[r][c].alive);}
+
+// Nearest empty spot that touches the ceiling or another bubble
 function findPlacementCell(bx,by){
-  let best=null,bd=999;
-  for(let r=0;r<grid.length;r++){
+  let best=null,bd=Infinity;
+  for(let r=0;r<=grid.length;r++){
     for(let c=0;c<COLS;c++){
-      if(grid[r][c].alive)continue;
-      const cx=cellX(c,r),cy=cellY(r);
-      const d=Math.hypot(bx-cx,by-cy);
-      if(d<bd&&d<BR*3.5){bd=d;best={r,c};}
+      if(isAlive(r,c))continue;
+      if(r>0&&!neighbours(r,c).some(([nr,nc])=>isAlive(nr,nc)))continue;
+      const d=Math.hypot(bx-cellX(c,r),by-cellY(r));
+      if(d<bd){bd=d;best={r,c};}
     }
   }
   return best;
 }
-function nearestCell(bx,by){
-  let best=null,bd=999;
-  for(let r=0;r<grid.length;r++){
-    for(let c=0;c<COLS;c++){
-      if(!grid[r][c].alive)continue;
-      const cx=cellX(c,r),cy=cellY(r);
-      const d=Math.hypot(bx-cx,by-cy);
-      if(d<bd){bd=d;best={r,c,d};}
-    }
+
+function landBullet(){
+  const cell=findPlacementCell(bullet.x,bullet.y),color=bullet.color;
+  bullet=null;
+  if(!cell)return;
+  if(cell.r===grid.length)grid.push(Array.from({length:COLS},()=>({color,alive:false})));
+  grid[cell.r][cell.c]={color,alive:true};
+  popBubbles(cell.r,cell.c);
+  if(gameState!=='playing')return;
+  // A new row arrives every 10 shots
+  if(shots%10===0)addRow();
+  while(grid.length&&!grid[grid.length-1].some(b=>b.alive))grid.pop();
+  // The bubbles have come down as far as the launcher
+  if(cellY(grid.length-1)+BR>LAUNCH_Y-BR)showEnd();
+}
+
+// Bubbles no longer joined to the ceiling fall away
+function dropLoose(){
+  const held=new Set(),todo=[];
+  for(let c=0;c<COLS;c++)if(isAlive(0,c)){held.add('0,'+c);todo.push([0,c]);}
+  while(todo.length){
+    const [r,c]=todo.pop();
+    neighbours(r,c).forEach(([nr,nc])=>{const k=nr+','+nc;if(isAlive(nr,nc)&&!held.has(k)){held.add(k);todo.push([nr,nc]);}});
   }
-  return best&&best.d<BR*2.5?best:null;
+  let n=0;
+  grid.forEach((row,r)=>row.forEach((b,c)=>{if(b.alive&&!held.has(r+','+c)){b.alive=false;n++;spawnParticles(cellX(c,r),cellY(r),b.color,6);}}));
+  return n;
 }
 
 function floodFill(r,c,color,visited){
@@ -199,8 +225,7 @@ function floodFill(r,c,color,visited){
   if(!grid[r]||!grid[r][c]||!grid[r][c].alive||grid[r][c].color!==color)return[];
   visited.add(key);
   const result=[{r,c}];
-  const off=r%2===0?[[0,1],[0,-1],[-1,0],[1,0],[-1,-1],[-1,1]]:[[0,1],[0,-1],[-1,0],[1,0],[-1,1],[-1,-1]];
-  off.forEach(([dr,dc])=>result.push(...floodFill(r+dr,c+dc,color,visited)));
+  neighbours(r,c).forEach(([nr,nc])=>result.push(...floodFill(nr,nc,color,visited)));
   return result;
 }
 
@@ -213,7 +238,7 @@ function popBubbles(r,c){
       grid[gr][gc].alive=false;
       spawnParticles(cellX(gc,gr),cellY(gr),color,6);
     });
-    score+=group.length*10*(group.length>=5?2:1);
+    score+=group.length*10*(group.length>=5?2:1)+dropLoose()*10;
     updateHUD();
     if(score>best){best=score;localStorage.setItem('bubbleb_best',best);updateHUD();}
     // Check win
@@ -238,25 +263,11 @@ function loop(){
     bullet.x+=bullet.vx; bullet.y+=bullet.vy;
     if(bullet.x<bullet.r){bullet.x=bullet.r;bullet.vx*=-1;}
     if(bullet.x>W-bullet.r){bullet.x=W-bullet.r;bullet.vx*=-1;}
-    if(bullet.y<bullet.r+GRID_Y){
-      const cell=findPlacementCell(bullet.x,bullet.y);
-      if(cell){grid[cell.r][cell.c]={color:bullet.color,alive:true};popBubbles(cell.r,cell.c);}
-      bullet=null;
+    let hit=bullet.y<GRID_Y;
+    for(let r=0;r<grid.length&&!hit;r++)for(let c=0;c<COLS;c++){
+      if(grid[r][c].alive&&Math.hypot(bullet.x-cellX(c,r),bullet.y-cellY(r))<BR+BR-2){hit=true;break;}
     }
-    // Hit existing bubble
-    if(bullet){
-      for(let r=0;r<grid.length&&bullet;r++){
-        for(let c=0;c<COLS&&bullet;c++){
-          if(!grid[r][c].alive)continue;
-          const cx=cellX(c,r),cy=cellY(r);
-          if(Math.hypot(bullet.x-cx,bullet.y-cy)<bullet.r+BR-2){
-            const pc=findPlacementCell(bullet.x,bullet.y);
-            if(pc){grid[pc.r][pc.c]={color:bullet.color,alive:true};popBubbles(pc.r,pc.c);}
-            bullet=null;
-          }
-        }
-      }
-    }
+    if(hit)landBullet();
   }
   particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=0.1;p.life-=0.025;});
   particles=particles.filter(p=>p.life>0);
@@ -349,7 +360,7 @@ window.addEventListener('resize',()=>resize());
 newGame();
 </script>
 <style id="drg-nav-css">
-.drg-info{width:100%;max-width:680px;margin:28px auto 0;padding:22px 20px;border-radius:12px;background:rgba(10,10,24,.72);border:1px solid rgba(168,85,247,.2);font:400 15px/1.65 system-ui,-apple-system,'Segoe UI',sans-serif;color:#d9d4ea;text-align:left;user-select:text;-webkit-user-select:text;flex-shrink:0;position:relative;z-index:100001}
+.drg-info{width:100%;max-width:680px;margin:28px auto 0;padding:22px 20px;border-radius:12px;background:rgba(10,10,24,.72);border:1px solid rgba(168,85,247,.2);font:400 15px/1.65 system-ui,-apple-system,'Segoe UI',sans-serif;color:#d9d4ea;text-align:left;user-select:text;-webkit-user-select:text;flex-shrink:0;position:relative;z-index:1}
 .drg-info h2{font:700 17px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;color:#fff;-webkit-text-fill-color:#fff;background:none;margin:22px 0 8px;letter-spacing:0;text-transform:none}
 .drg-info h2:first-child{margin-top:0}
 .drg-info p{margin:0 0 10px}
@@ -358,7 +369,7 @@ newGame();
 .drg-info dt{font-weight:700;color:#fff;margin-top:10px}
 .drg-info dd{margin:2px 0 0 0}
 .drg-info a{color:#c4a5ff}
-.drg-foot{width:100%;max-width:680px;margin:24px auto 0;padding:12px 10px 4px;text-align:center;font:500 12px/1.8 system-ui,-apple-system,'Segoe UI',sans-serif;color:rgba(255,255,255,.35);flex-shrink:0;position:relative;z-index:100001;user-select:text;-webkit-user-select:text}
+.drg-foot{width:100%;max-width:680px;margin:24px auto 0;padding:12px 10px 4px;text-align:center;font:500 12px/1.8 system-ui,-apple-system,'Segoe UI',sans-serif;color:rgba(255,255,255,.35);flex-shrink:0;position:relative;z-index:1;user-select:text;-webkit-user-select:text}
 .drg-foot a{color:rgba(255,255,255,.55);margin:0 7px;text-decoration:none}
 .drg-foot a:hover{color:#c4a5ff}
 
@@ -366,7 +377,7 @@ newGame();
 .drg-bar a{color:#e9ddff;text-decoration:none;padding:4px 6px;border-radius:6px}
 .drg-bar a:hover,.drg-bar a:focus-visible{background:rgba(168,85,247,.25)}
 .drg-bar .drg-brand{color:rgba(255,255,255,.45);font-weight:500;font-size:12px}
-.drg-more{width:100%;max-width:560px;margin:18px auto 0;padding:10px;font:500 13px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;color:#cfc6e8;flex-shrink:0;position:relative;z-index:100001}
+.drg-more{width:100%;max-width:560px;margin:18px auto 0;padding:10px;font:500 13px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;color:#cfc6e8;flex-shrink:0;position:relative;z-index:1}
 .drg-more h2{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.5);margin:0 0 8px;text-align:center;-webkit-text-fill-color:currentColor;background:none}
 .drg-more ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .drg-more a{display:block;text-align:center;padding:10px 6px;border-radius:8px;background:rgba(10,10,24,.72);border:1px solid rgba(168,85,247,.25);color:#e9ddff;text-decoration:none}

@@ -2,9 +2,12 @@
 <html lang="en">
 <head>
 <script id="drg-fps-cap">/* Cap animation at 60 fps so games run at the same speed on 90/120/144 Hz screens */
-(function(){var raf=window.requestAnimationFrame.bind(window),caf=window.cancelAnimationFrame.bind(window),q=new Map(),n=0,last=-1,gate=-1,MIN=1000/60-2;
-window.requestAnimationFrame=function(cb){var id=++n;function run(ts){if(!q.has(id))return;if(ts!==gate){if(last>=0&&ts-last<MIN){q.set(id,raf(run));return;}last=ts;gate=ts;}q.delete(id);cb(ts);}q.set(id,raf(run));return id;};
-window.cancelAnimationFrame=function(id){var h=q.get(id);if(h!==undefined){caf(h);q.delete(id);}};})();</script>
+(function(){var held=0,raf=window.requestAnimationFrame.bind(window),caf=window.cancelAnimationFrame.bind(window),q=new Map(),n=0,last=-1,gate=-1,MIN=1000/60-2;
+window.requestAnimationFrame=function(cb){var id=++n;function run(ts){if(!q.has(id))return;if(document.getElementById('htp-overlay')&&++held>3){q.set(id,raf(run));return;}if(ts!==gate){if(last>=0&&ts-last<MIN){q.set(id,raf(run));return;}last=ts;gate=ts;}q.delete(id);cb(ts);}q.set(id,raf(run));return id;};
+window.cancelAnimationFrame=function(id){var h=q.get(id);if(h!==undefined){caf(h);q.delete(id);}};
+/* Let's Play: close the instructions and start a fresh game (nothing runs while they are open) */
+var si=window.setInterval;window.setInterval=function(f,ms){return si(function(){if(!document.getElementById('htp-overlay'))f();},ms);};
+window.drgPlay=function(){var o=document.getElementById('htp-overlay');if(!o)return;o.remove();q.forEach(function(h){caf(h);});q.clear();var s=window.newGame||window.startGame||window.startRace;if(s)s();};})();</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Spiral Drop: Free Spinning Tower Puzzle Game | ArcadeHub</title>
@@ -46,14 +49,14 @@ canvas{display:block;border-radius:6px;box-shadow:0 0 40px rgba(255,107,107,.18)
 </head>
 <body>
 <nav class="drg-bar" aria-label="Site"><a href="/">&#9664; All games</a><span class="drg-brand">ArcadeHub</span></nav>
-<div id="htp-overlay" style="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.87);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif"><div style="background:#0d1117;border:2px solid #7c3aed;border-radius:18px;padding:26px 20px;max-width:320px;width:100%;text-align:center;color:#fff;box-shadow:0 0 50px rgba(124,58,237,.35)"><div style="font-size:2.2rem;margin-bottom:8px">&#127918;</div><h2 style="margin:0 0 12px;font-size:1.15rem;color:#a78bfa;letter-spacing:.02em">How to Play</h2><p style="margin:0 0 18px;font-size:.88rem;line-height:1.65;color:#cbd5e1">Swipe left or right, or use Arrow keys, to spin the platform<br>Fall through the coloured gaps<br>Avoid the dark red blocked sections!</p><button onclick="document.getElementById('htp-overlay').remove()" style="background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border:none;border-radius:10px;padding:12px 0;font-size:1rem;font-weight:700;cursor:pointer;width:100%;letter-spacing:.04em">&#9654; Let's Play!</button></div></div>
+<div id="htp-overlay" style="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.87);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif"><div style="background:#0d1117;border:2px solid #7c3aed;border-radius:18px;padding:26px 20px;max-width:320px;width:100%;text-align:center;color:#fff;box-shadow:0 0 50px rgba(124,58,237,.35)"><div style="font-size:2.2rem;margin-bottom:8px">&#127918;</div><h2 style="margin:0 0 12px;font-size:1.15rem;color:#a78bfa;letter-spacing:.02em">How to Play</h2><p style="margin:0 0 18px;font-size:.88rem;line-height:1.65;color:#cbd5e1">Swipe left or right, or use Arrow keys, to spin the platform<br>Drop the ball through the gaps<br>Coloured parts are safe to bounce on<br>Landing on a red section ends the game!</p><button onclick="drgPlay()" style="background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border:none;border-radius:10px;padding:12px 0;font-size:1rem;font-weight:700;cursor:pointer;width:100%;letter-spacing:.04em">&#9654; Let's Play!</button></div></div>
 <h1>SPIRAL DROP</h1>
 <div class="scores">
   <div class="score-box"><div class="score-label">Score</div><div class="score-val" id="el-score">0</div></div>
   <div class="score-box"><div class="score-label">Best</div><div class="score-val" id="el-best">0</div></div>
 </div>
 <canvas id="cv"></canvas>
-<div class="hint">Drag left / right to rotate the helix</div>
+<div class="hint">Drag or use Left / Right arrows to spin the tower</div>
 <div id="overlay">
   <div class="ov-box">
     <h2 id="ov-title">BLOCKED!</h2>
@@ -73,13 +76,13 @@ function resize(){
   cv.width = W; cv.height = H;
 }
 
-const NUM_PLATFORMS = 7;
+const NUM_PLATFORMS = 5;
 const PLATFORM_H = 14;
 const PLATFORM_RX = 0.36;
 const PLATFORM_RY = 0.1;
-const GAP_ANGLE = Math.PI * 0.6;
-const FALL_SPEED = 3;
 const BALL_R = 11;
+const GRAVITY = 0.35, BOUNCE = 5.5, MAX_FALL = 8;
+const FRONT = Math.PI/2; // the ball drops past the front of the tower
 
 let platforms, ball, particles;
 let score, best, gameState, raf;
@@ -87,7 +90,29 @@ let helixAngle = 0;
 let dragStartX = null, lastDragX = null;
 let cameraY = 0;
 let platformSpacing;
-let hues = [0,30,60,120,180,210,270,300];
+let hues = [45,60,120,160,190,220,270,300]; // no reds: red means blocked
+let keyLeft=false, keyRight=false;
+
+const norm = a => ((a % (Math.PI*2)) + Math.PI*2) % (Math.PI*2);
+
+// Gaps shrink and red sections grow slowly as you go down. The first two platforms have no red.
+function makePlatform(i, y){
+  const gap = Math.PI * Math.max(0.36, 0.6 - i*0.008);
+  const gapStart = Math.random()*Math.PI*2;
+  const red = [];
+  if(i >= 2){
+    const size = Math.PI * Math.min(0.5, 0.22 + i*0.008);
+    // Somewhere on the solid part, never right against the gap
+    const from = gap + 0.45, room = Math.PI*2 - 0.45 - size - from;
+    red.push({from: from + Math.random()*room, size});
+  }
+  return {y, gapStart, gap, red, hue: hues[i%hues.length], passed:false};
+}
+function partAt(p, angle){
+  const rel = norm(angle - helixAngle - p.gapStart);
+  if(rel < p.gap) return 'gap';
+  return p.red.some(r => rel >= r.from && rel <= r.from + r.size) ? 'red' : 'solid';
+}
 
 function newGame(){
   document.getElementById('overlay').classList.remove('show');
@@ -100,16 +125,9 @@ function newGame(){
 
   // Create platforms
   platforms = [];
-  for(let i=0;i<NUM_PLATFORMS+3;i++){
-    const gapStart = Math.random()*Math.PI*2;
-    platforms.push({
-      y: H*0.3 + i*platformSpacing,
-      gapStart,
-      gapEnd: gapStart + GAP_ANGLE,
-      hue: hues[i%hues.length],
-      passed: false
-    });
-  }
+  for(let i=0;i<NUM_PLATFORMS+3;i++) platforms.push(makePlatform(i, H*0.3 + i*platformSpacing));
+  // Start above a safe part, not above the first gap
+  platforms[0].gapStart = FRONT + Math.PI*0.7;
 
   ball = {x:W/2, y:H*0.08, vy:0, alive:true, hue:60, colorTimer:0};
   updateHUD();
@@ -126,84 +144,57 @@ function loop(){
   raf=requestAnimationFrame(loop);
   if(gameState!=='playing'){draw();return;}
 
-  // Fall
-  ball.vy += 0.3;
-  ball.vy = Math.min(ball.vy, FALL_SPEED*1.4);
+  if(keyLeft) helixAngle += 0.07;
+  if(keyRight) helixAngle -= 0.07;
+
+  // The ball falls in tower space (the camera only affects drawing)
+  const prevY = ball.y;
+  ball.vy = Math.min(ball.vy + GRAVITY, MAX_FALL);
   ball.y += ball.vy;
   ball.colorTimer++;
   if(ball.colorTimer>8){ball.colorTimer=0;ball.hue=(ball.hue+30)%360;}
 
-  // Check each platform
-  const rx = W * PLATFORM_RX;
-  const ry = W * PLATFORM_RY;
-  const cx = W/2;
-
-  platforms.forEach(p=>{
-    if(p.passed) return;
-    const platWorldY = p.y - cameraY;
-
-    // Ball y within platform zone
-    if(ball.y + BALL_R > platWorldY - PLATFORM_H/2 &&
-       ball.y - BALL_R < platWorldY + PLATFORM_H/2){
-
-      // Find ball's angle on the ellipse
-      const ballAng = Math.atan2((ball.y - platWorldY + cameraY - p.y) / ry, (ball.x - cx) / rx);
-      // Actual angle of ball relative to helix
-      let relAng = ((Math.atan2(ball.y - platWorldY, ball.x - cx)) + Math.PI*2) % (Math.PI*2);
-
-      // Gap is from gapStart+helixAngle to gapEnd+helixAngle
-      const gs = (p.gapStart + helixAngle + Math.PI*2) % (Math.PI*2);
-      const ge = (p.gapEnd + helixAngle + Math.PI*2) % (Math.PI*2);
-      const inGap = gs < ge ?
-        (relAng >= gs && relAng <= ge) :
-        (relAng >= gs || relAng <= ge);
-
-      if(!inGap){
-        // Hit platform
-        ball.y = platWorldY - PLATFORM_H/2 - BALL_R;
+  // The next platform below: its front edge is where the ball meets it
+  const p = platforms.find(q=>!q.passed);
+  const top = p.y + W*PLATFORM_RY - PLATFORM_H/2 - BALL_R;
+  if(ball.vy > 0 && prevY <= top && ball.y > top){
+    const part = partAt(p, FRONT);
+    if(part === 'gap'){
+      p.passed = true;
+      score++;
+      if(score>best){best=score;localStorage.setItem('helix_best',best);}
+      updateHUD();
+      for(let i=0;i<6;i++){
+        const ang=Math.random()*Math.PI*2;
+        particles.push({x:ball.x,y:top-cameraY+BALL_R,vx:Math.cos(ang)*2,vy:Math.sin(ang)*2,life:1,col:`hsl(${p.hue},100%,70%)`,r:3});
+      }
+    } else {
+      ball.y = top;
+      ball.vy = -BOUNCE;
+      if(part === 'red'){
         ball.vy = 0;
         gameState='dead';
         for(let i=0;i<16;i++){
           const ang=Math.random()*Math.PI*2,sp=Math.random()*4+1;
-          particles.push({x:ball.x,y:platWorldY,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,life:1,col:`hsl(${p.hue},100%,60%)`,r:3+Math.random()*3});
+          particles.push({x:ball.x,y:top-cameraY+BALL_R,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,life:1,col:'#ff3344',r:3+Math.random()*3});
         }
         setTimeout(()=>{
           document.getElementById('ov-title').textContent='BLOCKED!';
           document.getElementById('ov-score').textContent=score;
-          document.getElementById('ov-msg').textContent=score>15?'Helix Master!':score>8?'Nice run!':'Keep spinning!';
+          document.getElementById('ov-msg').textContent=score>15?'Tower Master!':score>8?'Nice run!':'Keep spinning!';
           document.getElementById('overlay').classList.add('show');
         },700);
-        return;
-      } else {
-        // Passed through gap
-        if(!p.passed){
-          p.passed=true;
-          score++;updateHUD();
-          if(score>best){best=score;localStorage.setItem('helix_best',best);updateHUD();}
-          for(let i=0;i<6;i++){
-            const ang=Math.random()*Math.PI*2;
-            particles.push({x:ball.x,y:platWorldY,vx:Math.cos(ang)*2,vy:Math.sin(ang)*2,life:1,col:`hsl(${p.hue},100%,70%)`,r:3});
-          }
-        }
       }
     }
-  });
+  }
 
-  // Camera follows ball down - smooth lerp keeping ball visible
+  // Camera follows the ball down, smoothly
   const targetCam = ball.y - H * 0.38;
-  if(targetCam > cameraY) cameraY = cameraY + (targetCam - cameraY) * 0.2 + 0.5;
+  if(targetCam > cameraY) cameraY += (targetCam - cameraY) * 0.12;
 
-  // Add new platforms as we scroll
+  // Add new platforms as we go down
   while(platforms.length<NUM_PLATFORMS+score+3){
-    const last=platforms[platforms.length-1];
-    const gapStart=Math.random()*Math.PI*2;
-    platforms.push({
-      y:last.y+platformSpacing,
-      gapStart,
-      gapEnd:gapStart+GAP_ANGLE,
-      hue:hues[platforms.length%hues.length],
-      passed:false
-    });
+    platforms.push(makePlatform(platforms.length, platforms[platforms.length-1].y+platformSpacing));
   }
 
   particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=0.1;p.life-=0.025;});
@@ -223,29 +214,26 @@ function draw(){
 
   // Platforms
   const rx=W*PLATFORM_RX, ry=W*PLATFORM_RY, cx=W/2;
-  platforms.forEach(p=>{
-    const py=p.y-cameraY;
+  const drawPlatform = (p, a0, a1) => {
+    const py = p.y - cameraY;
     if(py<-50||py>H+50) return;
-
-    const gs=(p.gapStart+helixAngle+Math.PI*2)%(Math.PI*2);
-    const ge=(p.gapEnd+helixAngle+Math.PI*2)%(Math.PI*2);
-
-    // Draw solid arc (not the gap)
-    ctx.shadowColor=`hsl(${p.hue},100%,50%)`;ctx.shadowBlur=8;
-    ctx.strokeStyle=`hsl(${p.hue},80%,55%)`;
-    ctx.lineWidth=PLATFORM_H;
-
-    // Draw the solid portion
-    ctx.beginPath();
-    if(gs<ge){
-      // Gap is from gs to ge, solid is rest
-      ctx.ellipse(cx,py,rx,ry,0,ge,gs+Math.PI*2);
-    } else {
-      ctx.ellipse(cx,py,rx,ry,0,ge,gs);
-    }
-    ctx.stroke();
+    const arc = (from, to, col) => {
+      // Only the part of this arc that lies on the requested half of the ring
+      for(const k of [-Math.PI*2, 0, Math.PI*2]){
+        const s = Math.max(from+k, a0), e = Math.min(to+k, a1);
+        if(e <= s) continue;
+        ctx.shadowColor=col; ctx.shadowBlur=8; ctx.strokeStyle=col; ctx.lineWidth=PLATFORM_H;
+        ctx.beginPath(); ctx.ellipse(cx,py,rx,ry,0,s,e); ctx.stroke();
+      }
+    };
+    const start = norm(p.gapStart + helixAngle);
+    arc(start + p.gap, start + Math.PI*2, `hsl(${p.hue},80%,55%)`);
+    p.red.forEach(r => arc(start + r.from, start + r.from + r.size, '#b3001b'));
     ctx.shadowBlur=0;
-  });
+  };
+  // Back halves first, then front halves
+  platforms.forEach(p=>drawPlatform(p, Math.PI, Math.PI*2));
+  platforms.forEach(p=>drawPlatform(p, 0, Math.PI));
 
   // Particles
   particles.forEach(p=>{
@@ -259,10 +247,10 @@ function draw(){
   if(ball.alive||gameState==='dead'){
     ctx.shadowColor=`hsl(${ball.hue},100%,60%)`;ctx.shadowBlur=16;
     ctx.fillStyle=`hsl(${ball.hue},80%,60%)`;
-    ctx.beginPath();ctx.arc(ball.x,ball.y,BALL_R,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(ball.x,ball.y-cameraY,BALL_R,0,Math.PI*2);ctx.fill();
     ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=2;ctx.stroke();
     ctx.fillStyle='rgba(255,255,255,.4)';
-    ctx.beginPath();ctx.arc(ball.x-BALL_R*.3,ball.y-BALL_R*.3,BALL_R*.3,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(ball.x-BALL_R*.3,ball.y-cameraY-BALL_R*.3,BALL_R*.3,0,Math.PI*2);ctx.fill();
     ctx.shadowBlur=0;
   }
 
@@ -275,35 +263,39 @@ function draw(){
 
 // Drag to rotate
 cv.addEventListener('mousedown',e=>{dragStartX=e.clientX;lastDragX=e.clientX;});
-cv.addEventListener('mousemove',e=>{
+window.addEventListener('mousemove',e=>{
   if(lastDragX===null||gameState!=='playing') return;
   const dx=e.clientX-lastDragX;
-  helixAngle+=dx*0.012;
+  helixAngle-=dx*0.012;
   lastDragX=e.clientX;
 });
-cv.addEventListener('mouseup',()=>{dragStartX=null;lastDragX=null;});
+window.addEventListener('mouseup',()=>{dragStartX=null;lastDragX=null;});
 
 cv.addEventListener('touchstart',e=>{e.preventDefault();lastDragX=e.touches[0].clientX;},{passive:false});
 cv.addEventListener('touchmove',e=>{
   e.preventDefault();
   if(gameState!=='playing') return;
   const dx=e.touches[0].clientX-lastDragX;
-  helixAngle+=dx*0.012;
+  helixAngle-=dx*0.012;
   lastDragX=e.touches[0].clientX;
 },{passive:false});
 cv.addEventListener('touchend',e=>{e.preventDefault();lastDragX=null;},{passive:false});
 
 // Arrow keys
 document.addEventListener('keydown',e=>{
-  if(e.code==='ArrowLeft') helixAngle-=0.08;
-  if(e.code==='ArrowRight') helixAngle+=0.08;
+  if(e.code==='ArrowLeft'){e.preventDefault();keyLeft=true;}
+  if(e.code==='ArrowRight'){e.preventDefault();keyRight=true;}
+});
+document.addEventListener('keyup',e=>{
+  if(e.code==='ArrowLeft')keyLeft=false;
+  if(e.code==='ArrowRight')keyRight=false;
 });
 
 window.addEventListener('resize',resize);
 newGame();
 </script>
 <style id="drg-nav-css">
-.drg-info{width:100%;max-width:680px;margin:28px auto 0;padding:22px 20px;border-radius:12px;background:rgba(10,10,24,.72);border:1px solid rgba(168,85,247,.2);font:400 15px/1.65 system-ui,-apple-system,'Segoe UI',sans-serif;color:#d9d4ea;text-align:left;user-select:text;-webkit-user-select:text;flex-shrink:0;position:relative;z-index:100001}
+.drg-info{width:100%;max-width:680px;margin:28px auto 0;padding:22px 20px;border-radius:12px;background:rgba(10,10,24,.72);border:1px solid rgba(168,85,247,.2);font:400 15px/1.65 system-ui,-apple-system,'Segoe UI',sans-serif;color:#d9d4ea;text-align:left;user-select:text;-webkit-user-select:text;flex-shrink:0;position:relative;z-index:1}
 .drg-info h2{font:700 17px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;color:#fff;-webkit-text-fill-color:#fff;background:none;margin:22px 0 8px;letter-spacing:0;text-transform:none}
 .drg-info h2:first-child{margin-top:0}
 .drg-info p{margin:0 0 10px}
@@ -312,7 +304,7 @@ newGame();
 .drg-info dt{font-weight:700;color:#fff;margin-top:10px}
 .drg-info dd{margin:2px 0 0 0}
 .drg-info a{color:#c4a5ff}
-.drg-foot{width:100%;max-width:680px;margin:24px auto 0;padding:12px 10px 4px;text-align:center;font:500 12px/1.8 system-ui,-apple-system,'Segoe UI',sans-serif;color:rgba(255,255,255,.35);flex-shrink:0;position:relative;z-index:100001;user-select:text;-webkit-user-select:text}
+.drg-foot{width:100%;max-width:680px;margin:24px auto 0;padding:12px 10px 4px;text-align:center;font:500 12px/1.8 system-ui,-apple-system,'Segoe UI',sans-serif;color:rgba(255,255,255,.35);flex-shrink:0;position:relative;z-index:1;user-select:text;-webkit-user-select:text}
 .drg-foot a{color:rgba(255,255,255,.55);margin:0 7px;text-decoration:none}
 .drg-foot a:hover{color:#c4a5ff}
 
@@ -320,7 +312,7 @@ newGame();
 .drg-bar a{color:#e9ddff;text-decoration:none;padding:4px 6px;border-radius:6px}
 .drg-bar a:hover,.drg-bar a:focus-visible{background:rgba(168,85,247,.25)}
 .drg-bar .drg-brand{color:rgba(255,255,255,.45);font-weight:500;font-size:12px}
-.drg-more{width:100%;max-width:560px;margin:18px auto 0;padding:10px;font:500 13px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;color:#cfc6e8;flex-shrink:0;position:relative;z-index:100001}
+.drg-more{width:100%;max-width:560px;margin:18px auto 0;padding:10px;font:500 13px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;color:#cfc6e8;flex-shrink:0;position:relative;z-index:1}
 .drg-more h2{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.5);margin:0 0 8px;text-align:center;-webkit-text-fill-color:currentColor;background:none}
 .drg-more ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .drg-more a{display:block;text-align:center;padding:10px 6px;border-radius:8px;background:rgba(10,10,24,.72);border:1px solid rgba(168,85,247,.25);color:#e9ddff;text-decoration:none}
