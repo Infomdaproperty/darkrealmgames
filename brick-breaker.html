@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script id="drg-fps-cap">/* Cap animation at 60 fps so games run at the same speed on 90/120/144 Hz screens */
-(function(){var held=0,raf=window.requestAnimationFrame.bind(window),caf=window.cancelAnimationFrame.bind(window),q=new Map(),n=0,last=-1,gate=-1,MIN=1000/60-2;
-window.requestAnimationFrame=function(cb){var id=++n;function run(ts){if(!q.has(id))return;if(document.getElementById('htp-overlay')&&++held>3){q.set(id,raf(run));return;}if(ts!==gate){if(last>=0&&ts-last<MIN){q.set(id,raf(run));return;}last=ts;gate=ts;}q.delete(id);cb(ts);}q.set(id,raf(run));return id;};
+<script id="drg-fps-cap">/* Run every game at 60 updates a second, whatever the screen (75, 90, 120, 144 Hz...) */
+(function(){var held=0,raf=window.requestAnimationFrame.bind(window),caf=window.cancelAnimationFrame.bind(window),q=new Map(),n=0,due=-1,gate=-1,STEP=1000/60;
+window.requestAnimationFrame=function(cb){var id=++n;function run(ts){if(!q.has(id))return;if(document.getElementById('htp-overlay')&&++held>3){q.set(id,raf(run));return;}if(ts!==gate){if(due>=0&&ts<due-1.5){q.set(id,raf(run));return;}due=(due<0||ts-due>STEP)?ts+STEP:due+STEP;gate=ts;}q.delete(id);cb(ts);}q.set(id,raf(run));return id;};
 window.cancelAnimationFrame=function(id){var h=q.get(id);if(h!==undefined){caf(h);q.delete(id);}};
 /* Let's Play: close the instructions and start a fresh game (nothing runs while they are open) */
 var si=window.setInterval;window.setInterval=function(f,ms){return si(function(){if(!document.getElementById('htp-overlay'))f();},ms);};
+window.addEventListener('keydown',function(e){if(!/^(Arrow(Up|Down|Left|Right)|Space)$/.test(e.code)||e.ctrlKey||e.metaKey||e.altKey)return;var c=document.querySelector('canvas');if(!c||document.getElementById('htp-overlay')||document.querySelector('#overlay.show')||/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;var r=c.getBoundingClientRect();if(r.bottom>r.height/2&&r.top<window.innerHeight-r.height/2)e.preventDefault();});
 window.drgPlay=function(){var o=document.getElementById('htp-overlay');if(!o)return;o.remove();q.forEach(function(h){caf(h);});q.clear();var s=window.newGame||window.startGame||window.startRace;if(s)s();};})();</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -119,6 +120,7 @@ function newGame(){
   score=0; lives=3; level=1;
   bricks=makeBricks();
   particles=[];
+  mouseX=W/2;
   resetBall();
   gameState='idle';
   updateHUD();
@@ -128,13 +130,32 @@ function newGame(){
 
 function resetBall(){
   paddle={x:W/2-PW()/2, y:H-50};
-  ball={x:W/2, y:H-70, vx:3*(W/360), vy:-3.5*(H/500), attached:true};
+  const s=1+(level-1)*0.1; // a little faster each level
+  ball={x:W/2, y:H-70, vx:3*(W/360)*s, vy:-3.5*(H/500)*s, attached:true};
 }
 
 function updateHUD(){
   document.getElementById('el-score').textContent=score;
   document.getElementById('el-lives').textContent=lives;
   document.getElementById('el-level').textContent=level;
+}
+
+// Breaks the brick the ball is touching (the nearest one, if it touches two)
+function hitBrick(){
+  const br=BALL_R();
+  let hit=null, best=Infinity;
+  bricks.forEach(b=>{
+    if(!b.alive) return;
+    const dx=ball.x-Math.max(b.x,Math.min(b.x+b.w,ball.x)), dy=ball.y-Math.max(b.y,Math.min(b.y+b.h,ball.y));
+    const d=Math.hypot(dx,dy);
+    if(d<br){ const c=Math.hypot(ball.x-(b.x+b.w/2),ball.y-(b.y+b.h/2)); if(c<best){ best=c; hit=b; } }
+  });
+  if(!hit) return false;
+  hit.alive=false;
+  spawnParticles(hit.x+hit.w/2,hit.y+hit.h/2,hit.col);
+  score+=10*level;
+  updateHUD();
+  return true;
 }
 
 function launch(){
@@ -147,10 +168,15 @@ function loop(){
   const pw=PW(), ph=PH_v(), br=BALL_R();
   paddle.x=Math.max(0,Math.min(W-pw, mouseX-pw/2));
 
+  if(gameState==='idle'){ ball.x=paddle.x+pw/2; ball.y=paddle.y-br-2; }
   if(gameState==='playing'){
     if(ball.attached){ ball.x=paddle.x+pw/2; ball.y=paddle.y-br-2; }
     else {
-      ball.x+=ball.vx; ball.y+=ball.vy;
+      // Move sideways, then up or down, so the ball bounces off the side it really hits
+      const px=ball.x; ball.x+=ball.vx;
+      if(hitBrick()){ ball.x=px; ball.vx*=-1; }
+      const py=ball.y; ball.y+=ball.vy;
+      if(hitBrick()){ ball.y=py; ball.vy*=-1; }
       // Walls
       if(ball.x-br<0){ ball.x=br; ball.vx*=-1; }
       if(ball.x+br>W){ ball.x=W-br; ball.vx*=-1; }
@@ -183,29 +209,11 @@ function loop(){
         return;
       }
 
-      // Bricks
-      bricks.forEach(b=>{
-        if(!b.alive) return;
-        if(ball.x+br>b.x&&ball.x-br<b.x+b.w&&ball.y+br>b.y&&ball.y-br<b.y+b.h){
-          b.alive=false;
-          spawnParticles(b.x+b.w/2,b.y+b.h/2,b.col);
-          score+=10*(level);
-          updateHUD();
-          const fromTop=(ball.y-br)<=b.y+b.h&&(ball.y+br)>b.y;
-          const fromSide=(ball.x+br)>b.x&&(ball.x-br)<b.x+b.w;
-          if(fromTop&&fromSide){ const dy=Math.abs(ball.y-b.y)-Math.abs(ball.y-(b.y+b.h)); ball.vy*=dy>0?-1:1; }
-          else if(fromTop) ball.vy*=-1;
-          else ball.vx*=-1;
-        }
-      });
-
       // Next level
       if(bricks.every(b=>!b.alive)){
         level++;
         bricks=makeBricks();
-        const spd=1+level*0.1;
-        const ang=Math.atan2(ball.vy,ball.vx);
-        ball.vx=Math.cos(ang)*spd*(W/120); ball.vy=Math.sin(ang)*spd*(H/170);
+        resetBall(); gameState='idle';
         updateHUD();
       }
     }
