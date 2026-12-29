@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script id="drg-fps-cap">/* Cap animation at 60 fps so games run at the same speed on 90/120/144 Hz screens */
-(function(){var held=0,raf=window.requestAnimationFrame.bind(window),caf=window.cancelAnimationFrame.bind(window),q=new Map(),n=0,last=-1,gate=-1,MIN=1000/60-2;
-window.requestAnimationFrame=function(cb){var id=++n;function run(ts){if(!q.has(id))return;if(document.getElementById('htp-overlay')&&++held>3){q.set(id,raf(run));return;}if(ts!==gate){if(last>=0&&ts-last<MIN){q.set(id,raf(run));return;}last=ts;gate=ts;}q.delete(id);cb(ts);}q.set(id,raf(run));return id;};
+<script id="drg-fps-cap">/* Run every game at 60 updates a second, whatever the screen (75, 90, 120, 144 Hz...) */
+(function(){var held=0,raf=window.requestAnimationFrame.bind(window),caf=window.cancelAnimationFrame.bind(window),q=new Map(),n=0,due=-1,gate=-1,STEP=1000/60;
+window.requestAnimationFrame=function(cb){var id=++n;function run(ts){if(!q.has(id))return;if(document.getElementById('htp-overlay')&&++held>3){q.set(id,raf(run));return;}if(ts!==gate){if(due>=0&&ts<due-1.5){q.set(id,raf(run));return;}due=(due<0||ts-due>STEP)?ts+STEP:due+STEP;gate=ts;}q.delete(id);cb(ts);}q.set(id,raf(run));return id;};
 window.cancelAnimationFrame=function(id){var h=q.get(id);if(h!==undefined){caf(h);q.delete(id);}};
 /* Let's Play: close the instructions and start a fresh game (nothing runs while they are open) */
 var si=window.setInterval;window.setInterval=function(f,ms){return si(function(){if(!document.getElementById('htp-overlay'))f();},ms);};
+window.addEventListener('keydown',function(e){if(!/^(Arrow(Up|Down|Left|Right)|Space)$/.test(e.code)||e.ctrlKey||e.metaKey||e.altKey)return;var c=document.querySelector('canvas');if(!c||document.getElementById('htp-overlay')||document.querySelector('#overlay.show')||/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;var r=c.getBoundingClientRect();if(r.bottom>r.height/2&&r.top<window.innerHeight-r.height/2)e.preventDefault();});
 window.drgPlay=function(){var o=document.getElementById('htp-overlay');if(!o)return;o.remove();q.forEach(function(h){caf(h);});q.clear();var s=window.newGame||window.startGame||window.startRace;if(s)s();};})();</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -60,7 +61,7 @@ canvas{display:block;border-radius:6px;box-shadow:0 0 40px rgba(255,170,0,.15),0
   <div class="score-box"><div class="score-label">Best</div><div class="score-val" id="el-best">0</div></div>
 </div>
 <canvas id="cv"></canvas>
-<div class="hint">Arrows: rotate/thrust &bull; Space: fire</div>
+<div class="hint">Arrows: rotate/thrust &bull; Space or tap: fire</div>
 <div id="btns">
   <div class="ctrl-btn" id="btn-left" ontouchstart="ctrl.left=true" ontouchend="ctrl.left=false">L</div>
   <div class="ctrl-btn" id="btn-thrust" ontouchstart="ctrl.thrust=true" ontouchend="ctrl.thrust=false">THR</div>
@@ -270,6 +271,8 @@ document.addEventListener('keyup',e=>{
   if(e.code==='ArrowUp'||e.code==='KeyW') ctrl.thrust=false;
 });
 
+cv.addEventListener('touchstart',e=>{ e.preventDefault(); fire(); },{passive:false});
+cv.addEventListener('click',fire);
 window.addEventListener('resize',()=>{ resize(); });
 newGame();
 </script>

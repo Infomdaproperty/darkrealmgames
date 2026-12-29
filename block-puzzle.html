@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script id="drg-fps-cap">/* Cap animation at 60 fps so games run at the same speed on 90/120/144 Hz screens */
-(function(){var held=0,raf=window.requestAnimationFrame.bind(window),caf=window.cancelAnimationFrame.bind(window),q=new Map(),n=0,last=-1,gate=-1,MIN=1000/60-2;
-window.requestAnimationFrame=function(cb){var id=++n;function run(ts){if(!q.has(id))return;if(document.getElementById('htp-overlay')&&++held>3){q.set(id,raf(run));return;}if(ts!==gate){if(last>=0&&ts-last<MIN){q.set(id,raf(run));return;}last=ts;gate=ts;}q.delete(id);cb(ts);}q.set(id,raf(run));return id;};
+<script id="drg-fps-cap">/* Run every game at 60 updates a second, whatever the screen (75, 90, 120, 144 Hz...) */
+(function(){var held=0,raf=window.requestAnimationFrame.bind(window),caf=window.cancelAnimationFrame.bind(window),q=new Map(),n=0,due=-1,gate=-1,STEP=1000/60;
+window.requestAnimationFrame=function(cb){var id=++n;function run(ts){if(!q.has(id))return;if(document.getElementById('htp-overlay')&&++held>3){q.set(id,raf(run));return;}if(ts!==gate){if(due>=0&&ts<due-1.5){q.set(id,raf(run));return;}due=(due<0||ts-due>STEP)?ts+STEP:due+STEP;gate=ts;}q.delete(id);cb(ts);}q.set(id,raf(run));return id;};
 window.cancelAnimationFrame=function(id){var h=q.get(id);if(h!==undefined){caf(h);q.delete(id);}};
 /* Let's Play: close the instructions and start a fresh game (nothing runs while they are open) */
 var si=window.setInterval;window.setInterval=function(f,ms){return si(function(){if(!document.getElementById('htp-overlay'))f();},ms);};
+window.addEventListener('keydown',function(e){if(!/^(Arrow(Up|Down|Left|Right)|Space)$/.test(e.code)||e.ctrlKey||e.metaKey||e.altKey)return;var c=document.querySelector('canvas');if(!c||document.getElementById('htp-overlay')||document.querySelector('#overlay.show')||/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;var r=c.getBoundingClientRect();if(r.bottom>r.height/2&&r.top<window.innerHeight-r.height/2)e.preventDefault();});
 window.drgPlay=function(){var o=document.getElementById('htp-overlay');if(!o)return;o.remove();q.forEach(function(h){caf(h);});q.clear();var s=window.newGame||window.startGame||window.startRace;if(s)s();};})();</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -85,6 +86,8 @@ window.drgPlay=function(){var o=document.getElementById('htp-overlay');if(!o)ret
   .btn:hover { background: var(--panel2); }
   .btn:active { transform: scale(0.97); }
   #btn-swap { color: #69f0ae; }
+  #btn-swap.needed { animation: swapPulse .8s ease-in-out infinite alternate; }
+  @keyframes swapPulse { to { background: #69f0ae; color: #06210f; box-shadow: 0 0 22px #69f0ae; } }
   #btn-swap .cnt { background: #0d4a26; border-radius: 6px; padding: 2px 7px; font-size: 12px; }
   #drag-ghost { position: fixed; pointer-events: none; z-index: 9999; opacity: 0.85; display: none; }
   #drag-ghost .piece-mini { transform: scale(1.3); transform-origin: top left; }
@@ -208,6 +211,13 @@ function checkGameOver(){
   for(let s=0;s<3;s++){if(!pieces[s])continue;for(let r=0;r<GRID;r++)for(let c=0;c<GRID;c++)if(canPlace(pieces[s],r,c))return false;}
   return true;
 }
+// Nothing fits: point at Swap while there are swaps left, otherwise the game is over
+function checkStuck(){
+  const stuck=checkGameOver();
+  document.getElementById('btn-swap').classList.toggle('needed',stuck&&swaps>0);
+  if(stuck&&swaps>0)document.getElementById('btn-swap').scrollIntoView({block:'nearest'});
+  if(stuck&&swaps<=0)showOverlay();
+}
 function refillIfNeeded(){if(pieces.every(p=>p===null)){pieces=[randomPiece(),randomPiece(),randomPiece()];renderPieces();}}
 function showOverlay(){document.getElementById('final-score').textContent='Score: '+score;document.getElementById('overlay').classList.add('show');}
 function buildGhost(piece){
@@ -250,7 +260,7 @@ function dropPiece(r,c){
   score+=dragPiece.shape.length*2+pts;levelScore+=dragPiece.shape.length*2+pts;
   if(levelScore>=LEVEL_GOAL){level++;levelScore-=LEVEL_GOAL;}
   pieces[dragSlot]=null;renderPiece(dragSlot);updateScore();refillIfNeeded();
-  setTimeout(()=>{if(checkGameOver())showOverlay();},350);
+  setTimeout(checkStuck,350);
 }
 let mouseDown=false;
 document.querySelectorAll('.piece-slot').forEach(slot=>{
@@ -293,7 +303,7 @@ document.addEventListener('touchend',e=>{
 document.getElementById('btn-swap').addEventListener('click',()=>{
   if(swaps<=0)return;pieces=[randomPiece(),randomPiece(),randomPiece()];swaps--;
   document.getElementById('swap-cnt').textContent=swaps;renderPieces();
-  setTimeout(()=>{if(checkGameOver())showOverlay();},50);
+  checkStuck();
 });
 document.getElementById('btn-new').addEventListener('click',newGame);
 document.getElementById('btn-restart').addEventListener('click',()=>{document.getElementById('overlay').classList.remove('show');newGame();});
@@ -301,6 +311,7 @@ function newGame(){
   score=0;level=1;levelScore=0;swaps=3;document.getElementById('swap-cnt').textContent='3';
   initGrid();renderGrid();pieces=[randomPiece(),randomPiece(),randomPiece()];renderPieces();updateScore();
   document.getElementById('overlay').classList.remove('show');
+  document.getElementById('btn-swap').classList.remove('needed');
 }
 newGame();
 </script>
@@ -331,7 +342,7 @@ newGame();
 @media (min-width:600px){.drg-more ul{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 <section class="drg-more" aria-label="More games"><h2>More games</h2><ul><li><a href="/bubble-blast.html">Bubble Blast</a></li><li><a href="/memory-match.html">Memory Match</a></li><li><a href="/slide-2048.html">Slide 2048</a></li><li><a href="/colour-ring-jump.html">Colour Ring Jump</a></li></ul><a class="drg-all" href="/">See all games</a></section>
-<article class="drg-info"><h2>About Block Puzzle</h2><p>Block Puzzle is a relaxed thinking game. You are given three shapes at a time and have to fit them onto a grid. Complete a full row or column and it clears, freeing up space and adding to your score. The shapes cannot be rotated, so the challenge is in where you put them, not how. A limited number of swaps lets you trade away a shape that will not fit. There is no timer, so you can take as long as you like over each move.</p><h2>How to play</h2><p>Drag a shape from the tray below and drop it on the grid. Fill any row or column completely to clear it. You score points for each piece you place and more for each line you clear. The game ends when none of the shapes in your tray can fit. Use Swap when you are stuck, and New Game to start over.</p><h2>Controls</h2><ul><li>Mouse or finger: drag shapes onto the grid</li><li>Swap button: replace the current shapes (limited uses)</li><li>New Game button: restart</li></ul><h2>Tips</h2><ul><li>Keep one large open area free for the big 3x3 and long pieces.</li><li>Work along the edges first and keep the middle flexible.</li><li>Before placing a piece, look at the other two in the tray and make sure they will still fit.</li><li>Save swaps for when you truly cannot place anything.</li></ul><h2>Questions</h2><dl><dt>Is there a time limit?</dt><dd>No, take your time.</dd><dt>Can I rotate pieces?</dt><dd>No, every shape keeps its orientation.</dd><dt>Does it work on phones?</dt><dd>Yes, it is built for drag on touch screens.</dd></dl></article>
+<article class="drg-info"><h2>About Block Puzzle</h2><p>Block Puzzle is a relaxed thinking game. You are given three shapes at a time and have to fit them onto a grid. Complete a full row or column and it clears, freeing up space and adding to your score. The shapes cannot be rotated, so the challenge is in where you put them, not how. A limited number of swaps lets you trade away a shape that will not fit. There is no timer, so you can take as long as you like over each move.</p><h2>How to play</h2><p>Drag a shape from the tray below and drop it on the grid. Fill any row or column completely to clear it. You score points for each piece you place and more for each line you clear. If none of your shapes fit, the Swap button lights up. The game ends when nothing fits and you have no swaps left. Use Swap when you are stuck, and New Game to start over.</p><h2>Controls</h2><ul><li>Mouse or finger: drag shapes onto the grid</li><li>Swap button: replace the current shapes (limited uses)</li><li>New Game button: restart</li></ul><h2>Tips</h2><ul><li>Keep one large open area free for the big 3x3 and long pieces.</li><li>Work along the edges first and keep the middle flexible.</li><li>Before placing a piece, look at the other two in the tray and make sure they will still fit.</li><li>Save swaps for when you truly cannot place anything.</li></ul><h2>Questions</h2><dl><dt>Is there a time limit?</dt><dd>No, take your time.</dd><dt>Can I rotate pieces?</dt><dd>No, every shape keeps its orientation.</dd><dt>Does it work on phones?</dt><dd>Yes, it is built for drag on touch screens.</dd></dl></article>
 <footer class="drg-foot"><div><a href="/">All games</a><a href="/guides/">Guides</a><a href="/about.html">About</a><a href="/privacy-policy.html">Privacy Policy</a><a href="#" onclick="if(!document.querySelector(&quot;script[src*=adsbygoogle]&quot;)){location.href=&quot;/privacy-policy.html#cookies&quot;;return false;}window.googlefc=window.googlefc||{};googlefc.callbackQueue=googlefc.callbackQueue||[];googlefc.callbackQueue.push(function(){googlefc.showRevocationMessage()});return false;">Cookie settings</a><a href="/terms.html">Terms</a><a href="/contact.html">Contact</a></div><div>&copy; 2026 ArcadeHub &bull; Free browser games</div></footer>
 </body>
 </html>

@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script id="drg-fps-cap">/* Cap animation at 60 fps so games run at the same speed on 90/120/144 Hz screens */
-(function(){var held=0,raf=window.requestAnimationFrame.bind(window),caf=window.cancelAnimationFrame.bind(window),q=new Map(),n=0,last=-1,gate=-1,MIN=1000/60-2;
-window.requestAnimationFrame=function(cb){var id=++n;function run(ts){if(!q.has(id))return;if(document.getElementById('htp-overlay')&&++held>3){q.set(id,raf(run));return;}if(ts!==gate){if(last>=0&&ts-last<MIN){q.set(id,raf(run));return;}last=ts;gate=ts;}q.delete(id);cb(ts);}q.set(id,raf(run));return id;};
+<script id="drg-fps-cap">/* Run every game at 60 updates a second, whatever the screen (75, 90, 120, 144 Hz...) */
+(function(){var held=0,raf=window.requestAnimationFrame.bind(window),caf=window.cancelAnimationFrame.bind(window),q=new Map(),n=0,due=-1,gate=-1,STEP=1000/60;
+window.requestAnimationFrame=function(cb){var id=++n;function run(ts){if(!q.has(id))return;if(document.getElementById('htp-overlay')&&++held>3){q.set(id,raf(run));return;}if(ts!==gate){if(due>=0&&ts<due-1.5){q.set(id,raf(run));return;}due=(due<0||ts-due>STEP)?ts+STEP:due+STEP;gate=ts;}q.delete(id);cb(ts);}q.set(id,raf(run));return id;};
 window.cancelAnimationFrame=function(id){var h=q.get(id);if(h!==undefined){caf(h);q.delete(id);}};
 /* Let's Play: close the instructions and start a fresh game (nothing runs while they are open) */
 var si=window.setInterval;window.setInterval=function(f,ms){return si(function(){if(!document.getElementById('htp-overlay'))f();},ms);};
+window.addEventListener('keydown',function(e){if(!/^(Arrow(Up|Down|Left|Right)|Space)$/.test(e.code)||e.ctrlKey||e.metaKey||e.altKey)return;var c=document.querySelector('canvas');if(!c||document.getElementById('htp-overlay')||document.querySelector('#overlay.show')||/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;var r=c.getBoundingClientRect();if(r.bottom>r.height/2&&r.top<window.innerHeight-r.height/2)e.preventDefault();});
 window.drgPlay=function(){var o=document.getElementById('htp-overlay');if(!o)return;o.remove();q.forEach(function(h){caf(h);});q.clear();var s=window.newGame||window.startGame||window.startRace;if(s)s();};})();</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -179,6 +180,7 @@ const PALETTES = [
   ['#4dd0e1','#006064','#b2ebf2'],  // aquamarine
 ];
 
+let nextLevelAt;
 let CELL, grid, selected, animating, score, level, moves, particles, flashSet;
 
 function resize(){
@@ -196,15 +198,16 @@ function newGrid(){
 
 function startGame(){
   resize();
-  score = 0; level = 1; moves = BASE_MOVES;
+  score = 0; level = 1; moves = BASE_MOVES; nextLevelAt = 1000;
   selected = null; animating = false;
   particles = []; flashSet = new Set();
   grid = newGrid();
   // Re-roll until no initial matches
-  while(findMatches().size > 0) grid = newGrid();
+  while(findMatches().size > 0 || !hasMove()) grid = newGrid();
   document.getElementById('overlay').classList.remove('show');
   updateUI();
-  requestAnimationFrame(loop);
+  cancelAnimationFrame(raf);
+  raf = requestAnimationFrame(loop);
 }
 
 function updateUI(){
@@ -234,6 +237,20 @@ function findMatches(){
 
 function swap(r1,c1,r2,c2){
   const t = grid[r1][c1]; grid[r1][c1] = grid[r2][c2]; grid[r2][c2] = t;
+}
+
+// Is there any swap that makes a match?
+function hasMove(){
+  for(let r = 0; r < ROWS; r++) for(let c = 0; c < COLS; c++){
+    for(const [r2, c2] of [[r, c+1], [r+1, c]]){
+      if(r2 >= ROWS || c2 >= COLS) continue;
+      swap(r, c, r2, c2);
+      const ok = findMatches().size > 0;
+      swap(r, c, r2, c2);
+      if(ok) return true;
+    }
+  }
+  return false;
 }
 
 function handlePick(px, py){
@@ -327,13 +344,20 @@ function resolveChain(matched, combo){
 }
 
 function checkLevelAndEnd(){
-  if(score >= level * 1000){
+  // Each level needs 500 more points than the last
+  if(score >= nextLevelAt){
     level++;
-    moves += 12;
+    nextLevelAt += 1000 + (level-1)*500;
+    moves += 10;
     showCombo('LEVEL ' + level);
     updateUI();
   }
+  if(moves > 0 && !hasMove()){
+    do { grid = newGrid(); } while(findMatches().size > 0 || !hasMove());
+    showCombo('NEW GEMS');
+  }
   if(moves <= 0){
+    animating = true; // no more swaps
     setTimeout(() => {
       document.getElementById('ov-score').textContent = score.toLocaleString();
       document.getElementById('overlay').classList.add('show');
